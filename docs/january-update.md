@@ -120,13 +120,17 @@ McMabee identity. The workflow reports no change when nothing safe is removable.
 
 ## Preview and production rollout
 
-No hosted database migration or production promotion is part of the local verification
-record. Do not point the new preview UI at an unmigrated database: the metadata RPC is
-required by every league workspace. Hosted builds now probe the protected January RPCs
-and refuse missing schemas or unintended anonymous access.
+The authorized December 20 rollout uses the live Brock Supabase backend and the
+`beta` branch at https://beta.brockfantasy.ca. All ten migrations are applied,
+January creation is enabled and the email dispatcher uses the updated beta worker.
+Production promotion remains separate. See the [completion report](january-completion-report.md)
+for hosted acceptance, exact OUA mappings, delivery results and remaining work.
+
+The metadata RPC is required by every league workspace. Hosted builds probe the
+protected January RPCs and refuse missing schemas or unintended anonymous access.
 
 1. Select the January preview backend and take a verified database backup
-2. Review and apply migrations `20261207233940` through `20261221001433` in order
+2. Review and apply migrations `20261207233940` through `20261221023000` in order
 3. Verify RLS, grants, worker cron registrations and the updated service email worker
 4. Configure Vercel branch-scoped Preview origins and its Supabase connection using
    [the preview environment guide](preview-environment.md)
@@ -146,16 +150,30 @@ creation. Pause new cron jobs if necessary. Preserve all roster, message and sco
 records; do not drop the additive schema as a rollback shortcut. Restoring a database
 backup requires an incident decision and reconciliation of writes made afterward.
 
-The preview backend choice is still required: an existing isolated staging database
-is preferred. Reusing the live database needs an explicit rollout decision because
-these migrations register workers and add live league data structures.
+The user explicitly authorized the shared live backend, migrations, beta deployment
+and email tests. The additional rollout migrations permit the exact beta email
+worker destination and normalize official ordinal eligibility years for prices.
+One published zero-game projection remains unavailable as a weekly forecast.
+
+Read-only OUA review and explicit hosted acceptance commands are available:
+
+```powershell
+pnpm review:oua-links --games <reviewed-games.json> --output <mapping.json> --csv <mapping.csv>
+pnpm verify:january:hosted --allow-live --keys-file <private-api-keys.json>
+pnpm verify:email:hosted --allow-live --recipient <authorized-existing-user> --test-id <stable-test-reference>
+```
+
+The hosted manager check creates disposable accounts with activity email disabled
+and removes its leagues and accounts afterward. The email check sends a real message
+to the supplied existing recipient and retries using the same job. Keep credentials
+outside Git and use only explicitly authorized recipients.
 
 ## Client development timeline
 
-Allow **40–50 working days (320–400 hours), or 10–12 calendar weeks**, for a solo
-full-time developer assisted by Codex, including review, acceptance and release
-contingency. The implementation in this branch accelerates development; local checks
-do not replace the remaining hosted acceptance and client review.
+The original planning baseline was **40–50 working days (320–400 hours), or 10–12
+calendar weeks**, including review, acceptance and release contingency. The product
+implementation and authorized beta rollout are complete; the historical table below
+is not the remaining development estimate.
 
 | Milestone                                                    | Client-facing allowance |
 | ------------------------------------------------------------ | ----------------------- |
@@ -166,6 +184,8 @@ do not replace the remaining hosted acceptance and client review.
 | Performance, accessibility and cross-device refinement       | Weeks 7–9               |
 | Client acceptance, email verification and staged release     | Weeks 10–12             |
 
-Budget readiness by December 30 for January 3 is a stretch target, dependent on prompt
-data and client approval. Select readiness by January 13 precedes its January 17 start.
-Allow mid-February to early March 2027 for the complete polished release and contingency.
+For the remaining work, allow **2–3 working days** for client/owner review, physical
+devices and historical fixture maintenance, followed by **half to one working day**
+for production release after your PR is merged. Monitor for another 24–48 hours.
+New client revisions and response delays add time. Budget starts January 3, 2027,
+and Select starts January 17, 2027; the beta is available for review now.

@@ -1,0 +1,169 @@
+{
+  "reviewedAt": "2026-12-21T04:50:00.176Z",
+  "branch": "beta",
+  "origin": "https://beta.brockfantasy.ca",
+  "verifiedUiCommit": "92517f3dedbd7c192041c012df973c302ee27ed6",
+  "backend": {
+    "athletes": 120,
+    "email_enabled": true,
+    "games": 129,
+    "january_enabled": true,
+    "leagues": 17,
+    "migrations": [
+      "20261207233940",
+      "20261207234806",
+      "20261207235430",
+      "20261207235643",
+      "20261208000246",
+      "20261208001123",
+      "20261208003644",
+      "20261221001433",
+      "20261221020000",
+      "20261221023000"
+    ],
+    "oua_links": 129,
+    "users": 82,
+    "worker_url": "https://beta.brockfantasy.ca/api/service-email/worker"
+  },
+  "cron": [
+    {
+      "jobname": "brock-january-rollover",
+      "return_message": "1 row",
+      "status": "succeeded"
+    },
+    {
+      "jobname": "brock-january-reminders",
+      "return_message": "1 row",
+      "status": "succeeded"
+    },
+    {
+      "jobname": "brock-service-email",
+      "return_message": "1 row",
+      "status": "succeeded"
+    },
+    {
+      "jobname": "brock-playoff-brackets",
+      "return_message": "1 row",
+      "status": "succeeded"
+    }
+  ],
+  "emailWorkerResponses": [
+    {
+      "error_msg": null,
+      "status_code": 200,
+      "timed_out": false
+    },
+    {
+      "error_msg": null,
+      "status_code": 200,
+      "timed_out": false
+    },
+    {
+      "error_msg": null,
+      "status_code": 200,
+      "timed_out": false
+    }
+  ],
+  "hosted": {
+    "origin": "https://beta.brockfantasy.ca",
+    "checkedAt": "2026-12-21T01:12:40.937Z",
+    "checks": [
+      "Three disposable accounts signed in through hosted Auth with real sessions and activity email disabled",
+      "Budget prices, six Toronto weeks, shared athlete ownership, idempotency, stale revision conflict and outsider denial passed",
+      "Hosted private member messaging and category preferences passed",
+      "Complete ten-player Select save, four Toronto weeks, lowest-projection FLEX and duplicate-athlete rejection passed",
+      "Real signed-in desktop Select and mobile Budget screens rendered without runtime errors or page overflow"
+    ],
+    "runtimeErrors": [],
+    "accessibility": [
+      {
+        "page": "select-desktop",
+        "violations": []
+      },
+      {
+        "page": "budget-mobile",
+        "violations": []
+      }
+    ],
+    "cleanup": true,
+    "catalog": {
+      "publishedAthletes": 119,
+      "missingPrices": 0,
+      "missingWeeklyProjection": 1
+    },
+    "cleanupFailures": []
+  },
+  "emailTests": [
+    {
+      "checkedAt": "2026-12-21T01:09:51.248Z",
+      "origin": "https://beta.brockfantasy.ca",
+      "recipient": "tbonemabee@hotmail.com",
+      "job": {
+        "attempts": 1,
+        "failure_code": null,
+        "id": "b889a8a0-b290-4b0d-bf2f-bf50095f43b2",
+        "provider_id": "01a29625-c492-7e6d-94f1-49875bd02932",
+        "status": "delivered"
+      },
+      "first": {
+        "claimed": 1,
+        "accepted": 1,
+        "failed": 0
+      },
+      "retry": {
+        "claimed": 0,
+        "accepted": 0,
+        "failed": 0
+      },
+      "route": "deployed activity outbox, worker and delivery webhook"
+    },
+    {
+      "recipient": "tm21lu@brocku.ca",
+      "providerId": "01a29625-b461-7c09-8da6-6cb88033678e",
+      "status": "delivered",
+      "route": "direct Resend transactional test because this address has no app account"
+    }
+  ],
+  "oua": {
+    "mappedGames": 129,
+    "januaryGames": 66,
+    "programCounts": {
+      "womens_volleyball": 10,
+      "mens_hockey": 12,
+      "womens_basketball": 12,
+      "womens_hockey": 10,
+      "mens_volleyball": 10,
+      "mens_basketball": 12
+    },
+    "destination200": 60,
+    "destinationRateLimited": 69,
+    "unresolved": 0
+  },
+  "local": {
+    "databaseAssertions": 1376,
+    "databaseFiles": 37,
+    "domainTests": 62,
+    "domainLineCoverage": 95.48,
+    "helperTests": 131,
+    "januaryBrowserCases": 24,
+    "hostedAxeScans": 2,
+    "hostedAxeViolations": 0,
+    "gzipJavaScriptKiB": 670,
+    "javascriptChunks": 53
+  },
+  "dependencies": {
+    "before": {
+      "critical": 3,
+      "high": 18,
+      "moderate": 32,
+      "low": 9
+    },
+    "after": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0
+    },
+    "lockfileSha256": "2a6ec728e465e3a316c6e81283c53767a347f0f68f8b62769ba6a1264fe39561"
+  }
+}

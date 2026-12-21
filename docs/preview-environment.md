@@ -1,5 +1,28 @@
 # Feature preview configuration
 
+## Current January beta release
+
+On December 20, 2026, the user explicitly authorized the live backend, migrations
+and the `beta` deployment. The app origin is **https://beta.brockfantasy.ca**, and
+registration remains at **https://www.brockfantasy.ca**. These values are scoped to
+the `beta` branch in Vercel Preview, with `BROCK_PREVIEW_BACKEND=live` and
+`EXPO_PUBLIC_APP_ENV=staging`.
+
+This exact branch/backend combination resolves `EXPO_PUBLIC_DEPLOYMENT_TARGET=beta`.
+The browser validates the canonical beta hostname and approved live Supabase project.
+Feature previews still resolve `preview` and require separate review origins.
+
+Only the beta hostname has a Vercel alias protection exception so managers and the
+private cron worker can reach it. App authentication, resource authorization and MFA
+remain enforced. The live email dispatcher targets the beta worker; worker and
+unsubscribe credentials are server-only branch variables. Production UI and other
+preview hostnames retain their existing deployment boundaries.
+
+The [completion report](january-completion-report.md) records verification and
+remaining owner acceptance. The sections below document earlier feature previews.
+
+## Earlier feature preview configuration
+
 The user approved using the live Supabase database for `feat/ui-policy-refresh`
 on 2026-10-29, retaining the no-added-cost limit. The app and association keep
 separate preview origins. Accounts, leagues, registration records and changes
