@@ -51,6 +51,20 @@ test('preview build and browser validators accept explicit review origins and ba
   };
   const config = resolvePublicDeploymentConfig(preview);
   validatePublicAuthConfig(config);
+  const approvedBeta = resolvePublicDeploymentConfig({
+    ...preview,
+    VERCEL_GIT_COMMIT_REF: 'beta',
+    EXPO_PUBLIC_APP_ORIGIN: 'https://beta.brockfantasy.ca',
+    PUBLIC_REGISTRATION_ORIGIN: 'https://www.brockfantasy.ca',
+  });
+  assert.equal(approvedBeta.EXPO_PUBLIC_DEPLOYMENT_TARGET, 'beta');
+  validatePublicAuthConfig(approvedBeta);
+  assert.throws(() =>
+    validatePublicAuthConfig({
+      ...approvedBeta,
+      EXPO_PUBLIC_APP_ORIGIN: 'https://play.brockfantasy.ca',
+    }),
+  );
   validatePublicAuthConfig({
     ...config,
     EXPO_PUBLIC_SUPABASE_URL: 'https://aaaaaaaaaaaaaaaaaaaa.supabase.co',

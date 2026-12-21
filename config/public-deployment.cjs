@@ -78,7 +78,12 @@ exports.resolvePublicDeploymentConfig = (env) => {
       ? 'production'
       : 'staging');
   return {
-    ...(env.VERCEL_ENV === 'preview' ? { EXPO_PUBLIC_DEPLOYMENT_TARGET: 'preview' } : {}),
+    ...(env.VERCEL_ENV === 'preview'
+      ? {
+          EXPO_PUBLIC_DEPLOYMENT_TARGET:
+            branch === 'beta' && env.BROCK_PREVIEW_BACKEND === 'live' ? 'beta' : 'preview',
+        }
+      : {}),
     EXPO_PUBLIC_APP_ENV: environment,
     EXPO_PUBLIC_SUPABASE_URL: env.EXPO_PUBLIC_SUPABASE_URL || defaults.EXPO_PUBLIC_SUPABASE_URL,
     EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
