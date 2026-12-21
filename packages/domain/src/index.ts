@@ -13,3 +13,5 @@ export * from './beta';
 export * from './player-metrics';
 export * from './participation';
 export * from './forecasts';
+export * from './january';
+export * from './probabilities';
