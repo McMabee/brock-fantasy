@@ -1,13 +1,13 @@
 # Data minimization statement
 
-**Last revised:** October 29, 2026\
+**Last revised:** December 21, 2026\
 **Contact:** [Brock Fantasy support](mailto:bfa.support64@gmail.com)
 
 Brock Fantasy uses information for defined account, league, support and security purposes. We aim to collect the least information needed for the features you choose and retain it only for the applicable purpose and retention period.
 
 ## Our approach
 
-Collection starts with a specific service purpose. Necessary account and security processing is explained separately from optional preferences and email subscriptions. We do not sell personal information, display advertisements, use advertising or analytics trackers, or profile visitors.
+Collection starts with a specific service purpose. Necessary account and security processing is explained separately from optional preferences and email subscriptions. We do not sell personal information or display advertisements. The fantasy app uses cookie-free Vercel Web Analytics for aggregate traffic statistics, with known screen routes, redacted record identifiers and no account or custom user-identification events.
 
 This statement explains how those limits apply across Brock Fantasy. The [privacy policy](privacy-notice.html) describes the full information-handling practices, providers and rights available to you.
 

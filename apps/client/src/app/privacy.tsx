@@ -17,8 +17,9 @@ export default function PrivacyScreen() {
         <Section title="Only the information needed">
           We collect information for accounts, private leagues, legal roster rules, requested
           communications, support, and security. We do not sell personal information or use
-          advertising, analytics trackers, or visitor profiling. Optional settings and marketing
-          choices are separate from account access.
+          advertising trackers. Cookie-free Vercel Web Analytics provides aggregate visits and page
+          views with record identifiers and query strings removed from page URLs. Optional
+          appearance settings and marketing choices are separate from account access.
         </Section>
         <Link
           href="/policies/data-minimization.html"
@@ -63,10 +64,11 @@ export default function PrivacyScreen() {
           records require purpose-based review and are not automatically anonymous.
         </Section>
         <Section title="Service providers">
-          Supabase supplies accounts and the database; Vercel hosts the sites; Resend handles
-          configured email; approved sports-image hosts provide athlete images; and Google Drive
-          stores encrypted backups. Security verification and operational logging can process
-          technical information. The complete policy explains processing locations and retention.
+          Supabase supplies accounts and the database; Vercel hosts the sites and supplies
+          cookie-free traffic statistics for the fantasy app; Resend handles configured email;
+          approved sports-image hosts provide athlete images; and Google Drive stores encrypted
+          backups. Security verification and operational logging can process technical information.
+          The complete policy explains processing locations and retention.
         </Section>
         <Section title="Your choices">
           You may update your profile, disable notification permissions, or initiate account

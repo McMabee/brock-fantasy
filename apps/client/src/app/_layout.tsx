@@ -14,6 +14,7 @@ import { usePushRegistration } from '@/hooks/use-push-registration';
 import { NotificationsProvider } from '@/providers/notifications-provider';
 import { AthleteAvailabilityProvider } from '@/providers/athlete-availability-provider';
 import { WebAccessibility } from '@/components/web-accessibility';
+import { WebAnalytics } from '@/components/web-analytics';
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return (
     <View
@@ -102,6 +103,7 @@ function AppRuntime() {
   return (
     <>
       <WebAccessibility />
+      <WebAnalytics />
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{

@@ -4,7 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex" />
+    <meta name="referrer" content="strict-origin" />
     <title>Cookies and device storage | Brock Fantasy</title>
+    <script type="module" src="/ui/analytics.js"></script>
     <script src="/ui/policy-theme.js"></script>
     <link rel="stylesheet" href="/ui/policies.css" />
     <link rel="stylesheet" href="/ui/privacy.css" />
@@ -30,15 +32,16 @@
         </p>
         <div class="policy-meta">
           <p>
-            <strong>Last revised:</strong> October 29, 2026<br />
+            <strong>Last revised:</strong> December 21, 2026<br />
             <strong>Contact:</strong>
             <a href="mailto:bfa.support64@gmail.com">Brock Fantasy support</a>
           </p>
           <p>
             Brock Fantasy uses necessary cookies and device storage to provide account access,
             protect requests and operate the features you choose. Optional appearance preferences
-            are stored only with your permission. We do not use advertising cookies, analytics
-            trackers or visitor profiling.
+            are stored only with your permission. The fantasy app uses cookie-free Vercel Web
+            Analytics for aggregate traffic statistics. We do not use advertising cookies or send
+            custom user-identification events.
           </p>
         </div>
         <div class="policy-actions">
@@ -52,6 +55,7 @@
           <nav aria-label="On this page">
             <h2>On this page</h2>
             <ol>
+              <li><a href="#cookie-free-web-analytics">Cookie-free web analytics</a></li>
               <li><a href="#necessary-storage">Necessary storage</a></li>
               <li><a href="#optional-preferences">Optional preferences</a></li>
               <li><a href="#email-and-draft-choices">Email and draft choices</a></li>
@@ -60,6 +64,30 @@
           </nav>
         </aside>
         <article class="policy-content">
+          <section class="policy-section" aria-labelledby="cookie-free-web-analytics">
+            <h2 id="cookie-free-web-analytics">Cookie-free web analytics</h2>
+            <p>
+              Vercel Web Analytics measures visits and page views in the fantasy app without
+              analytics cookies. Our integration groups record-specific pages by screen and removes
+              query strings, fragments, league IDs, athlete IDs and other record identifiers from
+              page URLs. Only known screen routes are counted; account details, chat content, email
+              addresses and custom identification events are not sent as analytics event data.
+            </p>
+            <p>
+              Vercel processes request metadata to produce aggregate traffic reports, including
+              referring sites, coarse geography, browser and device information. Vercel describes
+              its visitor identifier as a request-derived hash discarded after 24 hours. Aggregate
+              report history follows the project's Vercel plan. See
+              <a href="https://vercel.com/docs/analytics/privacy-policy"
+                >Vercel's analytics privacy information</a
+              >.
+            </p>
+            <p>
+              Necessary only and Allow preferences control optional appearance storage separately
+              from these cookie-free counts. The association website is not instrumented by this
+              fantasy-app analytics integration.
+            </p>
+          </section>
           <section class="policy-section" aria-labelledby="necessary-storage">
             <h2 id="necessary-storage">Necessary storage</h2>
             <p>

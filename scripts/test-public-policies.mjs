@@ -3,7 +3,9 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { load } from 'cheerio';
 
-const directories = ['apps/client/public', '../brock-fantasy-association/public'];
+const directories = process.argv.includes('--app-only')
+  ? ['apps/client/public']
+  : ['apps/client/public', '../brock-fantasy-association/public'];
 const files = (await readdir('docs/policies'))
   .filter((name) => name.endsWith('.md') && name !== 'README.md')
   .map((name) => name.replace(/\.md$/u, '.html'));
@@ -46,9 +48,12 @@ for (const directory of directories) {
       assert.ok((await readFile(path.join(directory, file.slice(1)))).length, file);
   }
 }
-for (const name of files)
+for (const name of directories.length === 2 ? files : [])
   assert.equal(
-    await readFile(path.join(directories[0], 'policies', name), 'utf8'),
+    (await readFile(path.join(directories[0], 'policies', name), 'utf8')).replace(
+      /^\s*<script type="module" src="\/ui\/analytics.js"><\/script>\n/mu,
+      '',
+    ),
     (await readFile(path.join(directories[1], 'policies', name), 'utf8')).replace(
       'data-policy-site="association"',
       'data-policy-site="app"',
@@ -56,5 +61,5 @@ for (const name of files)
     name,
   );
 console.log(
-  'All 14 policies match across both sites with valid links, headings, assets and public contact wording',
+  `All 14 policies have valid links, headings, assets and public contact wording${directories.length === 2 ? ' and match across both sites' : ' in the fantasy app'}`,
 );

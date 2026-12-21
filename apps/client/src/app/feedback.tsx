@@ -134,7 +134,7 @@ export default function FeedbackScreen() {
           <p className="feedback-note">
             Keep the combined report under 5,000 characters and 8 KB. Leave out passwords, recovery
             codes, and private account details. Requests use our existing email provider; no
-            advertising or analytics tracking is added.{' '}
+            advertising tracking or new analytics purposes are added.{' '}
             <a href="/privacy">How we handle your information</a>
           </p>
           <button

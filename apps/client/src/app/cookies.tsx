@@ -60,8 +60,8 @@ export default function CookiesScreen() {
         <Text style={ui.body}>
           Brock Fantasy uses necessary cookies for sign-in, account recovery, security, and
           remembering your cookie choices. With your permission, we also save appearance settings
-          such as your theme. We do not use advertising or analytics trackers, sell personal
-          information, or profile visitors.
+          such as your theme. The fantasy app uses cookie-free Vercel Web Analytics for aggregate
+          visit statistics. We do not use advertising trackers or sell personal information.
         </Text>
         <Section title="Your choices">
           Choose Necessary only to use the sites without optional appearance storage, or Allow
@@ -104,6 +104,12 @@ export default function CookiesScreen() {
           sounds, tab storage helps avoid repeating a sound for the same pick. These records last
           until the tab closes or you clear that storage. This browser policy does not change
           native-app storage or device controls.
+        </Section>
+        <Section title="Cookie-free traffic statistics">
+          Vercel Web Analytics measures visits and page views without analytics cookies. Page URLs
+          are grouped by screen, with query strings, fragments and record identifiers removed. We do
+          not send account details, chat content or custom user-identification events. Necessary
+          only and Allow preferences control optional appearance storage separately.
         </Section>
         <Section title="External services">
           Hosting, sign-in, email, security, and approved athlete-image services may process

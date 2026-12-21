@@ -30,7 +30,7 @@ export function testerPage(
     ] + (returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : '');
   const html = `<!doctype html>
 <html lang="en" data-brock-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>${heading} | Brock Fantasy</title>
+<meta name="robots" content="noindex,nofollow"><title>${heading} | Brock Fantasy</title><script type="module" src="/ui/analytics.js"></script>
 <link rel="stylesheet" href="/beta-auth/entry.css"><script src="/ui/help-menu.js" defer></script>${view === 'activate' ? '<script src="/beta-auth/participation.js" defer></script>' : ''}<link rel="stylesheet" href="/ui/privacy.css"><script src="/ui/privacy.js" defer></script></head><body data-bf-cookie-auto>
 <header><a class="auth-brand" href="https://www.brockfantasy.ca"><img src="/ui/logo-${theme}.png" width="38" height="44" alt="">BROCK FANTASY</a><span>2026–27 SEASON</span>${helpMenuMarkup()}</header>
 <div class="auth-layout"><aside class="auth-intro"><p class="eyebrow">SIX PROGRAMS. ONE COMPETITION.</p><h2>Your season.<br>Your team.</h2><p>Draft Brock athletes. Build your lineup.<br>Follow every point with your league.</p><div class="auth-sports"><span>HOCKEY</span><span>BASKETBALL</span><span>VOLLEYBALL</span></div></aside>
@@ -66,7 +66,7 @@ ${view === 'activate' ? '<p>Read the application <a href="/policies/terms-of-use
     'referrer-policy': 'strict-origin',
     'x-content-type-options': 'nosniff',
     'content-security-policy':
-      "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+      "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   });
   cookies.forEach((value) => headers.append('set-cookie', value));
   return new Response(html, { status, headers });
