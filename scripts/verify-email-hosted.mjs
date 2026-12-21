@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 
 const { values } = parseArgs({
@@ -11,6 +11,11 @@ const { values } = parseArgs({
   },
 });
 assert.ok(values['allow-live'], 'Explicit live verification is required');
+assert.equal(
+  (await readFile(new URL('../supabase/.temp/project-ref', import.meta.url), 'utf8')).trim(),
+  'fdovowiihxowzatewxgv',
+  'Link the approved live Brock project before running email diagnostics',
+);
 assert.match(values.recipient ?? '', /^[^\s'@]+@[^\s'@]+\.[^\s'@]+$/u);
 assert.match(values['test-id'] ?? '', /^[a-z0-9-]{8,80}$/u);
 const quote = (text) => `'${String(text).replaceAll("'", "''")}'`;
