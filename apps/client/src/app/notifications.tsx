@@ -2,13 +2,30 @@ import { useThemedStyles, useThemeColors } from '@/providers/theme-provider';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { AppShell, Card, EmptyState, LoadingState, Pill, useUiStyles } from '@/components/ui';
+import {
+  ActionButton,
+  AppShell,
+  Card,
+  EmptyState,
+  LoadingState,
+  Pill,
+  useUiStyles,
+} from '@/components/ui';
 
 import { useNotifications } from '@/hooks/use-notifications';
 import { useRequireUser } from '@/hooks/use-route-access';
 import { notificationTarget } from '@/lib/notification-target';
 
-type Category = 'all' | 'trade' | 'waiver' | 'matchup' | 'game' | 'draft' | 'athlete';
+type Category =
+  | 'all'
+  | 'trade'
+  | 'waiver'
+  | 'matchup'
+  | 'game'
+  | 'draft'
+  | 'athlete'
+  | 'direct_message'
+  | 'roster';
 export default function NotificationsScreen() {
   const styles = useThemedStyles(createStyles);
   const uiStyles = useUiStyles();
@@ -23,34 +40,49 @@ export default function NotificationsScreen() {
       title="Notification center"
       action={<Pill label={unreadCount + ' UNREAD'} tone="info" />}
     >
+      <ActionButton label="Email preferences" href="/email-preferences" variant="secondary" />
       <View style={styles.filters}>
-        {(['all', 'trade', 'waiver', 'matchup', 'game', 'draft', 'athlete'] as Category[]).map(
-          (c) => (
-            <Pressable
-              key={c}
-              accessibilityRole="button"
-              accessibilityState={{ selected: category === c }}
-              onPress={() => setCategory(c)}
-              style={[styles.filter, category === c ? styles.active : null]}
-            >
-              <Text style={styles.title}>
-                {c === 'all'
-                  ? 'All updates'
-                  : c === 'trade'
-                    ? 'Trades'
-                    : c === 'waiver'
-                      ? 'Waivers'
-                      : c === 'matchup'
-                        ? 'Matchups'
-                        : c === 'game'
-                          ? 'Games'
-                          : c === 'athlete'
-                            ? 'Athlete updates'
-                            : 'Drafts'}
-              </Text>
-            </Pressable>
-          ),
-        )}
+        {(
+          [
+            'all',
+            'trade',
+            'waiver',
+            'matchup',
+            'game',
+            'draft',
+            'athlete',
+            'direct_message',
+            'roster',
+          ] as Category[]
+        ).map((c) => (
+          <Pressable
+            key={c}
+            accessibilityRole="button"
+            accessibilityState={{ selected: category === c }}
+            onPress={() => setCategory(c)}
+            style={[styles.filter, category === c ? styles.active : null]}
+          >
+            <Text style={styles.title}>
+              {c === 'all'
+                ? 'All updates'
+                : c === 'trade'
+                  ? 'Trades'
+                  : c === 'waiver'
+                    ? 'Waivers'
+                    : c === 'matchup'
+                      ? 'Matchups'
+                      : c === 'game'
+                        ? 'Games'
+                        : c === 'athlete'
+                          ? 'Athlete updates'
+                          : c === 'direct_message'
+                            ? 'Messages'
+                            : c === 'roster'
+                              ? 'Rosters'
+                              : 'Drafts'}
+            </Text>
+          </Pressable>
+        ))}
       </View>
       {error ? (
         <Text accessibilityRole="alert" style={styles.error}>

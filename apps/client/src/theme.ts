@@ -71,9 +71,9 @@ export const motion = { feedback: 150, content: 200, panel: 250 } as const;
 
 export const shadow: ViewStyle = {
   shadowColor: '#000000',
-  shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 0.12,
-  shadowRadius: 18,
+  shadowOffset: { width: 0, height: 5 },
+  shadowOpacity: 0.07,
+  shadowRadius: 14,
   elevation: 5,
 };
 

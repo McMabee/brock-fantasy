@@ -3,12 +3,14 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 type Environment = Record<string, string | undefined>;
 interface EmailJob {
   id: string;
-  kind: 'contact' | 'draft' | 'account' | 'participation';
+  kind: 'contact' | 'draft' | 'account' | 'participation' | 'activity';
   leaseToken: string;
   attempts: number;
   userId: string | null;
   email: string | null;
   payload: {
+    category?: string;
+    items?: { title?: string; body?: string; data?: Record<string, unknown> }[];
     requestId?: string;
     expiresAt?: string;
     kind?: string;
@@ -174,6 +176,20 @@ export async function dispatchServiceEmails(
       to = config.recipients;
       subject = `Brock Fantasy ${message.kind ?? 'contact'}: ${message.title ?? 'Contact request'}`;
       text = `Contact request\n\nName: ${message.name || 'Not provided'}\nReply address: ${message.replyEmail || 'Not provided'}\nPage: ${message.page || 'Not provided'}\n\n${message.message ?? ''}\n\nRequest reference: ${job.id}`;
+    } else if (job.kind === 'activity') {
+      if (!job.email || !job.userId) throw new Error('Invalid activity email job');
+      to = [job.email];
+      subject = `Brock Fantasy · ${message.category ?? 'League'} updates`;
+      const items = (message.items ?? []).slice(0, 100).map((item) => {
+        const leagueId = item.data?.league_id;
+        const link =
+          typeof leagueId === 'string' && uuid.test(leagueId)
+            ? `${config.origin}/league/${leagueId}?tab=${message.category === 'messages' ? 'chat' : 'league'}`
+            : `${config.origin}/notifications`;
+        return `${item.title ?? 'League update'}\n${message.category === 'messages' ? 'Open your league chat to read and reply.' : (item.body ?? '')}\n${link}`;
+      });
+      const optout = `${config.origin}/email-preferences?scope=all&token=${encodeURIComponent(unsubscribeToken(job.userId, config.unsubscribeSecret))}`;
+      text = `${items.join('\n\n')}\n\nManage category and digest preferences: ${config.origin}/email-preferences\nTurn off league activity emails: ${optout}\n\nBrock Fantasy\nSupport: bfa.support64@gmail.com`;
     } else if (job.kind === 'participation') {
       if (!job.email || !job.userId || !uuid.test(message.requestId ?? ''))
         throw new Error('Invalid confirmation email job');

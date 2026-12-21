@@ -46,7 +46,8 @@ label {
   display: block;
   margin: 20px 0;
 }
-input:not([type='checkbox']):not([type='radio']) {
+input:not([type='checkbox']):not([type='radio']),
+select {
   display: block;
   width: 100%;
   min-height: 48px;
@@ -95,7 +96,8 @@ nav {
 }
 a:focus-visible,
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid var(--bf-link);
   outline-offset: 4px;
 }
@@ -333,6 +335,6 @@ body > main {
 .participation .check {
   margin-block: 10px;
 }
-.participation:has(input[value='none']:checked) .varsity-programs {
-  display: none;
+[hidden] {
+  display: none !important;
 }

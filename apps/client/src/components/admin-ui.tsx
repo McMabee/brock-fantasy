@@ -12,12 +12,16 @@ export function AdminSelect({
   options,
   onChange,
   disabled = false,
+  compact = false,
+  hideLabel = false,
 }: {
   label: string;
   value: string;
   options: readonly { value: string; label: string }[];
   onChange: (value: string) => void;
   disabled?: boolean;
+  compact?: boolean;
+  hideLabel?: boolean;
 }) {
   const ui = useUiStyles();
   const colors = useThemeColors();
@@ -36,7 +40,23 @@ export function AdminSelect({
           fontWeight: 700,
         }}
       >
-        {label}
+        <span
+          style={
+            hideLabel
+              ? {
+                  position: 'absolute',
+                  width: 1,
+                  height: 1,
+                  padding: 0,
+                  overflow: 'hidden',
+                  clipPath: 'inset(50%)',
+                  whiteSpace: 'nowrap',
+                }
+              : undefined
+          }
+        >
+          {label}
+        </span>
         <select
           aria-label={label}
           value={value}
@@ -46,15 +66,15 @@ export function AdminSelect({
             boxSizing: 'border-box',
             width: '100%',
             minWidth: 0,
-            minHeight: 50,
+            minHeight: compact ? 44 : 50,
             flexShrink: 0,
-            padding: '12px 14px',
+            padding: compact ? '6px 10px' : '12px 14px',
             borderRadius: 8,
             border: `1px solid ${colors.controlBorder}`,
             background: colors.canvasSoft,
             color: colors.text,
             fontFamily: 'Inter',
-            fontSize: 16,
+            fontSize: compact ? 13 : 16,
           }}
         >
           {options.map((option) => (

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSession } from '@/providers/session-provider';
 
 import { firstRelated } from '@/lib/relations';
 import { supabase } from '@/lib/supabase';
@@ -99,7 +100,15 @@ export function useTransactions({
   playerPoolId?: string;
   rulesetId: string | undefined;
 }) {
-  const [state, setState] = useState<TransactionState>({
+  const { readScope } = useSession();
+  const identity = useMemo(
+    () => ({ leagueId, myTeamId, readScope }),
+    [leagueId, myTeamId, readScope],
+  );
+  const latest = useRef(identity);
+  latest.current = identity;
+  const [state, setState] = useState<TransactionState & { identity: object }>({
+    identity,
     claims: [],
     freeAgents: [],
     rosterAssets: [],
@@ -154,6 +163,7 @@ export function useTransactions({
           .order('created_at', { ascending: false })
           .limit(100),
       ]);
+    if (identity !== latest.current) return false;
     const error =
       athleteResult.error ??
       rosterResult.error ??
@@ -174,6 +184,7 @@ export function useTransactions({
             tradeRows.map((trade) => trade.id),
           )
       : { data: [] as TradeItemRow[], error: null };
+    if (identity !== latest.current) return false;
     if (itemResult.error) {
       setState((current) => ({ ...current, loading: false, error: itemResult.error.message }));
       return false;
@@ -194,6 +205,7 @@ export function useTransactions({
       itemsByTrade.set(item.trade_id, items);
     }
     setState({
+      identity,
       claims: claimResult.data ?? [],
       freeAgents: (playerPoolId
         ? (
@@ -256,11 +268,26 @@ export function useTransactions({
       error: null,
     });
     return true;
-  }, [competitionId, leagueId, myTeamId, playerPoolId, rulesetId]);
+  }, [competitionId, leagueId, myTeamId, playerPoolId, rulesetId, identity]);
 
   useEffect(() => {
     void reload();
   }, [reload]);
 
-  return { ...state, reload };
+  return {
+    ...(state.identity === identity
+      ? state
+      : {
+          claims: [],
+          freeAgents: [],
+          rosterAssets: [],
+          trades: [],
+          freeAgentsEnabled: false,
+          waiversEnabled: false,
+          tradesEnabled: false,
+          loading: true,
+          error: null,
+        }),
+    reload,
+  };
 }

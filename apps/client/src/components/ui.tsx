@@ -20,7 +20,7 @@ import lightLogo from '../../assets/brock-fantasy-logo-light.png';
 import { ASSOCIATION_INSTAGRAM_URL } from '@/lib/association';
 import { useSession } from '@/providers/session-provider';
 import { useTheme, useThemedStyles, useThemeColors } from '@/providers/theme-provider';
-import { colors, fonts, heading, radii, shadow } from '@/theme';
+import { fonts, heading, radii, shadow } from '@/theme';
 import { useNotifications } from '@/hooks/use-notifications';
 import { DeveloperWatermark } from './developer-watermark';
 import { HelpMenu } from './help-menu';
@@ -64,7 +64,12 @@ export function AppShell({
           pathname,
         ),
     },
-    { label: 'Players', href: '/players', icon: '☷', active: pathname.startsWith('/players') },
+    {
+      label: 'Player Rankings',
+      href: '/players',
+      icon: '☷',
+      active: pathname.startsWith('/players'),
+    },
     {
       label: 'Notifications',
       href: '/notifications',
@@ -466,7 +471,6 @@ export const createUiStyles = (colors: ReturnType<typeof useThemeColors>) =>
     lastRow: { borderBottomWidth: 0 },
     listRow: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   });
-export const uiStyles = createUiStyles(colors);
 export function useUiStyles() {
   return useThemedStyles(createUiStyles);
 }

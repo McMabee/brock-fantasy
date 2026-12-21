@@ -1,0 +1,370 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Text, View } from 'react-native';
+import {
+  eligibleJanuaryCaptains,
+  formatFantasyPoints,
+  JANUARY_SLOT_POSITIONS,
+  januarySlotLimits,
+  validateJanuaryRoster,
+  type JanuaryMode,
+  type JanuarySelection,
+} from '@brock-fantasy/domain';
+import { ActionButton, Card, ErrorState, LoadingState, SectionTitle, useUiStyles } from './ui';
+import { AdminSelect } from './admin-ui';
+import { useJanuaryLeague } from '@/hooks/use-january-league';
+import { betaCommand } from '@/lib/web-api';
+import { newCommandKey } from '@/lib/command-key';
+import { rosterSlotLabel } from '@/lib/roster-guide';
+import { useThemeColors } from '@/providers/theme-provider';
+import { useSession } from '@/providers/session-provider';
+
+const slotName = (slot: string) =>
+  slot.startsWith('FLEX_')
+    ? `${slot.includes('_M') ? 'Men’s' : 'Women’s'} FLEX ${slot.at(-1)}`
+    : rosterSlotLabel(slot);
+export function JanuaryLeague({
+  leagueId,
+  mode,
+  view = 'roster',
+}: {
+  leagueId: string;
+  mode: JanuaryMode;
+  view?: 'roster' | 'standings' | 'timeline';
+}) {
+  const ui = useUiStyles();
+  const colors = useThemeColors();
+  const { readScope } = useSession();
+  const [periodId, setPeriodId] = useState<string>();
+  const query = useJanuaryLeague(leagueId, periodId);
+  const data = query.data;
+  const [entries, setEntries] = useState<JanuarySelection[]>([]);
+  const [captainId, setCaptainId] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const pending = useRef(false);
+  const attempt = useRef<{ signature: string; key: string } | null>(null);
+  const loadedRoster = useRef<{ scope: object; key: string } | null>(null);
+  const rosterKey = `${leagueId}:${data?.periodId}:${data?.roster?.id}:${data?.roster?.revision}`;
+  useEffect(() => {
+    const key = rosterKey;
+    if (!data || (loadedRoster.current?.key === key && loadedRoster.current.scope === readScope))
+      return;
+    loadedRoster.current = { scope: readScope, key };
+    setEntries(data.roster?.entries ?? data.carryover?.entries ?? []);
+    setCaptainId(
+      data.roster?.requestedCaptainId ?? data.roster?.captainId ?? data.carryover?.captainId ?? '',
+    );
+    attempt.current = null;
+  }, [data, rosterKey, readScope]);
+  useEffect(() => setMessage(null), [leagueId, periodId]);
+  const catalog = useMemo(
+    () => new Map(data?.catalog.map((a) => [a.id, a]) ?? []),
+    [data?.catalog],
+  );
+  const slots = Object.entries(januarySlotLimits(mode)).flatMap(([slot, count]) =>
+    Array.from({ length: count }, (_, index) => ({ slot, index })),
+  );
+  const validation = validateJanuaryRoster(
+    mode,
+    entries,
+    data?.catalog ?? [],
+    data?.catalog.filter((a) => !a.eligible).map((a) => a.program),
+  );
+  const captainChoices = eligibleJanuaryCaptains(entries, data?.catalog ?? []);
+  const period = data?.periods.find((p) => p.id === data.periodId);
+  const locked = Boolean(period && Date.parse(period.startsAt) <= Date.now());
+  const next = data?.periods.find((p) => Date.parse(p.startsAt) > Date.now());
+  const editable = !locked && period?.id === next?.id;
+  const save = async () => {
+    if (!data || pending.current || !editable) return;
+    pending.current = true;
+    setSaving(true);
+    const payload = {
+      p_league_id: leagueId,
+      p_period_id: data.periodId,
+      p_entries: entries.map((e) => ({ athlete_id: e.athleteId, slot_code: e.slot })),
+      p_captain_id: captainId || null,
+      p_expected_revision: data.roster?.revision ?? 0,
+    };
+    const signature = JSON.stringify(payload);
+    if (attempt.current?.signature !== signature)
+      attempt.current = { signature, key: newCommandKey() };
+    try {
+      const result = await betaCommand('save_january_roster', {
+        ...payload,
+        p_idempotency_key: attempt.current.key,
+      });
+      if (result.error) setMessage(result.error);
+      else {
+        await query.reload(true);
+        setMessage('Roster saved for the selected week. You can edit it until the weekly lock.');
+      }
+    } catch {
+      setMessage('Save could not be confirmed. Retry to safely confirm the same submission.');
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
+  };
+  if (
+    query.loading ||
+    (data && (loadedRoster.current?.key !== rosterKey || loadedRoster.current.scope !== readScope))
+  )
+    return <LoadingState label="Loading weekly competition" rows={4} />;
+  if (!data)
+    return (
+      <ErrorState
+        message={query.error ?? 'Weekly competition is unavailable'}
+        onRetry={() => void query.reload()}
+      />
+    );
+  if (view === 'timeline')
+    return (
+      <Card style={{ gap: 14 }}>
+        {data.periods.map((p) => (
+          <View
+            key={p.id}
+            style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}
+          >
+            <Text style={ui.label}>Week {p.number}</Text>
+            <Text style={[ui.body, { flex: 1 }]}>
+              {new Date(p.startsAt).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })} –{' '}
+              {new Date(Date.parse(p.endsAt) - 1).toLocaleDateString('en-CA', {
+                timeZone: 'America/Toronto',
+              })}
+            </Text>
+            <Text style={ui.label}>
+              {Date.parse(p.endsAt) <= Date.now()
+                ? 'Completed'
+                : Date.parse(p.startsAt) <= Date.now()
+                  ? 'Locked'
+                  : 'Upcoming'}
+              {Date.parse(p.startsAt) <= Date.now()
+                ? ` · ${formatFantasyPoints(p.points ?? 0)} FP`
+                : ''}
+            </Text>
+          </View>
+        ))}
+      </Card>
+    );
+  return (
+    <View style={{ gap: 16 }}>
+      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        {data.periods.map((p) => (
+          <ActionButton
+            key={p.id}
+            label={`Week ${p.number}`}
+            variant={p.id === data.periodId ? 'primary' : 'secondary'}
+            onPress={() => setPeriodId(p.id)}
+          />
+        ))}
+      </View>
+      <Card
+        style={{
+          gap: 14,
+          backgroundColor: colors.navy,
+          borderTopWidth: 3,
+          borderTopColor: colors.red,
+        }}
+      >
+        <Text style={[ui.label, { color: '#C8D6FF', fontSize: 10, letterSpacing: 1.5 }]}>
+          WEEKLY CHALLENGE
+        </Text>
+        <Text style={[ui.title, { color: colors.white, fontSize: 30, lineHeight: 36 }]}>
+          {mode === 'brock_budget' ? 'Brock Budget' : 'Brock Select'} · Week {period?.number}
+        </Text>
+        <Text style={[ui.body, { color: colors.white }]}>
+          {locked
+            ? 'This week is locked. These athletes earn your weekly points.'
+            : editable
+              ? 'Build your roster before the weekly lock. Athletes can also appear on other managers’ teams.'
+              : 'Rosters for this week open after the previous week locks.'}
+        </Text>
+        {period ? (
+          <Text style={[ui.label, { color: '#C8D6FF' }]}>
+            Locks{' '}
+            {new Date(period.startsAt).toLocaleString('en-CA', { timeZone: 'America/Toronto' })} ·
+            Toronto time
+          </Text>
+        ) : null}
+        {mode === 'brock_budget' ? (
+          <Text style={[ui.title, { color: colors.white }]}>
+            {validation.spent.toLocaleString()} / 2,000 Badger Coins · {entries.length}/8 athletes
+          </Text>
+        ) : (
+          <Text style={[ui.body, { color: colors.white }]}>
+            Six core athletes + two men and two women FLEX · Captain earns 10% extra
+          </Text>
+        )}
+        {mode === 'brock_budget' ? (
+          <View
+            accessibilityRole="progressbar"
+            accessibilityLabel="Badger Coins used"
+            accessibilityValue={{ min: 0, max: 2000, now: validation.spent }}
+            style={{ height: 4, borderRadius: 2, backgroundColor: '#51628D', overflow: 'hidden' }}
+          >
+            <View
+              style={{
+                height: 4,
+                width: `${Math.min(100, validation.spent / 20)}%`,
+                backgroundColor: colors.red,
+              }}
+            />
+          </View>
+        ) : null}
+        <ActionButton
+          label="January league rules"
+          href="/rules?section=january"
+          variant="secondary"
+        />
+        {locked && next ? (
+          <ActionButton
+            label={`Prepare Week ${next.number}`}
+            onPress={() => setPeriodId(next.id)}
+          />
+        ) : null}
+      </Card>
+      {view === 'roster' ? (
+        <Card style={{ gap: 8 }}>
+          {slots.map(({ slot, index }) => {
+            const assigned = entries.filter((e) => e.slot === slot)[index];
+            const athlete = assigned ? catalog.get(assigned.athleteId) : undefined;
+            const selected = new Set(entries.filter((e) => e !== assigned).map((e) => e.athleteId));
+            return (
+              <View
+                key={`${slot}:${index}`}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                  paddingVertical: 6,
+                  borderBottomWidth: 1,
+                  borderBottomColor: 'rgba(128,128,128,0.16)',
+                }}
+              >
+                <View style={{ flex: 1, minWidth: 180 }}>
+                  <AdminSelect
+                    label={`${slotName(slot)}${januarySlotLimits(mode)[slot]! > 1 ? ` ${index + 1}` : ''}`}
+                    value={assigned?.athleteId ?? ''}
+                    disabled={!editable || saving}
+                    options={[
+                      { value: '', label: locked ? 'Empty position' : 'Choose athlete' },
+                      ...data.catalog
+                        .filter(
+                          (a) =>
+                            a.eligible &&
+                            (!selected.has(a.id) || a.id === assigned?.athleteId) &&
+                            JANUARY_SLOT_POSITIONS[slot]?.some((p) => a.positions.includes(p)) &&
+                            (!slot.startsWith('FLEX_M') || a.division === 'mens') &&
+                            (!slot.startsWith('FLEX_W') || a.division === 'womens') &&
+                            (mode !== 'brock_budget' || a.price != null),
+                        )
+                        .map((a) => ({
+                          value: a.id,
+                          label: `${a.name} · ${a.positions.join('/')} · ${mode === 'brock_budget' ? `${a.price ?? '?'} coins` : `${formatFantasyPoints(a.seasonProjection)} season FP`}`,
+                        })),
+                    ]}
+                    onChange={(id) =>
+                      setEntries((current) => {
+                        let occurrence = 0;
+                        const target = current.findIndex(
+                          (entry) => entry.slot === slot && occurrence++ === index,
+                        );
+                        if (
+                          id &&
+                          current.some(
+                            (entry, entryIndex) => entryIndex !== target && entry.athleteId === id,
+                          )
+                        )
+                          return current;
+                        const nextEntries = [...current];
+                        if (!id && target >= 0) nextEntries.splice(target, 1);
+                        else if (id && target >= 0) nextEntries[target] = { athleteId: id, slot };
+                        else if (id) nextEntries.push({ athleteId: id, slot });
+                        return nextEntries;
+                      })
+                    }
+                  />
+                  {athlete ? (
+                    <ActionButton
+                      label={`View ${athlete.name}`}
+                      href={`/players/${athlete.id}?leagueId=${leagueId}`}
+                      variant="ghost"
+                    />
+                  ) : null}
+                </View>
+                <View style={{ alignItems: 'flex-end', minWidth: 88 }}>
+                  <Text style={ui.title}>{formatFantasyPoints(athlete?.points ?? 0)}</Text>
+                  <Text style={ui.body}>
+                    Proj{' '}
+                    {athlete?.weeklyProjection == null
+                      ? '—'
+                      : formatFantasyPoints(athlete.weeklyProjection)}
+                  </Text>
+                </View>
+              </View>
+            );
+          })}
+          {mode === 'brock_select' ? (
+            <AdminSelect
+              label="Team captain · 7th Man"
+              value={captainId}
+              disabled={!editable || entries.length !== 10}
+              options={[
+                { value: '', label: 'Automatic eligible captain' },
+                ...captainChoices.map((a) => ({
+                  value: a.id,
+                  label: `${a.name} · ${formatFantasyPoints(a.weeklyProjection)} weekly FP`,
+                })),
+              ]}
+              onChange={setCaptainId}
+            />
+          ) : null}
+          {editable ? (
+            <>
+              <View accessibilityLiveRegion="polite">
+                {validation.errors.map((error) => (
+                  <Text key={error} style={ui.body}>
+                    {error}
+                  </Text>
+                ))}
+              </View>
+              <ActionButton
+                label="Save weekly roster"
+                onPress={() => void save()}
+                disabled={!validation.valid || saving}
+                loading={saving}
+              />
+            </>
+          ) : null}
+          {message ? (
+            <Text accessibilityRole="alert" style={ui.body}>
+              {message}
+            </Text>
+          ) : null}
+          {query.error ? (
+            <ErrorState message={query.error} onRetry={() => void query.reload()} />
+          ) : null}
+        </Card>
+      ) : null}
+      <SectionTitle
+        title="League leaderboard"
+        detail="Cumulative fantasy points · results remain provisional until statistics are verified"
+      />
+      <Card>
+        {data.standings.map((row, i) => (
+          <View
+            key={row.id}
+            style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12 }}
+          >
+            <Text style={ui.title}>{i + 1}</Text>
+            <Text style={[ui.label, { flex: 1 }]}>{row.name}</Text>
+            <Text style={ui.body}>Week {formatFantasyPoints(row.week_points)}</Text>
+            <Text style={ui.title}>{formatFantasyPoints(row.points)}</Text>
+          </View>
+        ))}
+      </Card>
+    </View>
+  );
+}

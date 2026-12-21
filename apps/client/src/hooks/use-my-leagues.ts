@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { useSession } from '@/providers/session-provider';
 
 interface LeagueRow {
+  league_mode: League['leagueMode'];
   id: string;
   competition_id: string | null;
   pool_id: string | null;
@@ -51,7 +52,7 @@ export function useMyLeagues() {
         const { data, error } = await client
           .from('leagues')
           .select(
-            'id, competition_id, pool_id, commissioner_id, ruleset_id, name, format, status, max_members, invite_code, state_version, league_members!inner(user_id)',
+            'id, league_mode, competition_id, pool_id, commissioner_id, ruleset_id, name, format, status, max_members, invite_code, state_version, league_members!inner(user_id)',
           )
           // - Keep personal membership separate from an MFA administrator's oversight access
           .eq('league_members.user_id', userId)
@@ -85,6 +86,7 @@ export function useMyLeagues() {
           error: null,
           data: rows.map((row) => ({
             id: row.id,
+            leagueMode: row.league_mode ?? 'classic',
             competitionId: row.competition_id,
             ...(row.pool_id ? { playerPoolId: row.pool_id } : {}),
             commissionerId: row.commissioner_id ?? '',

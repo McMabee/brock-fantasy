@@ -4,6 +4,28 @@ import { AppAccessUnavailable, withAvailability } from '../../../server/app-acce
 
 const ACCESS_COOKIE = process.env.NODE_ENV === 'production' ? '__Host-bf-access' : 'bf_access';
 const commands: Readonly<Record<string, readonly string[]>> = {
+  resolve_direct_message_report: ['p_report_id', 'p_reason', 'p_idempotency_key'],
+  set_game_oua_url: ['p_game_id', 'p_url', 'p_expected_version', 'p_reason', 'p_idempotency_key'],
+  set_activity_email_preferences: ['p_preferences'],
+  post_direct_message: ['p_league_id', 'p_recipient_id', 'p_body', 'p_idempotency_key'],
+  mark_direct_read: ['p_league_id', 'p_other_id', 'p_through_at'],
+  report_direct_message: ['p_message_id', 'p_reason'],
+  create_january_league: [
+    'p_name',
+    'p_team_name',
+    'p_pool_id',
+    'p_max_members',
+    'p_mode',
+    'p_idempotency_key',
+  ],
+  save_january_roster: [
+    'p_league_id',
+    'p_period_id',
+    'p_entries',
+    'p_captain_id',
+    'p_expected_revision',
+    'p_idempotency_key',
+  ],
   admin_set_athlete_availability: [
     'p_athlete_id',
     'p_availability_status',

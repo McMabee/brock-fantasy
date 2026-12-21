@@ -43,19 +43,15 @@ ${view !== 'reset' ? '<label>Email<input name="email" type="email" autocomplete=
 ${
   view === 'activate'
     ? `<label>Full name<input name="displayName" maxlength="60" autocomplete="name" required></label>
-<fieldset class="participation"><legend>Are you a Brock varsity athlete or coach?</legend>
-<label class="check"><input type="radio" name="varsityRole" value="none" required>No, I am neither</label>
-<label class="check"><input type="radio" name="varsityRole" value="athlete">Yes, varsity athlete</label>
-<label class="check"><input type="radio" name="varsityRole" value="coach">Yes, varsity coach</label>
-<label class="check"><input type="radio" name="varsityRole" value="athlete_coach">Yes, both athlete and coach</label>
-<fieldset class="varsity-programs"><legend>Your Brock varsity program(s)</legend><p>Select every team you play for or coach. You cannot draft or acquire athletes from these teams.</p>
+<fieldset class="participation"><legend>Varsity participation</legend>
+<label class="check"><input type="checkbox" id="varsity-toggle">I am a Brock varsity athlete or coach</label>
+<label>Your role<select name="varsityRole"><option value="none">Neither athlete nor coach</option><option value="athlete">Varsity athlete</option><option value="coach">Varsity coach</option><option value="athlete_coach">Athlete and coach</option></select></label>
+<fieldset class="varsity-programs"><legend>Your Brock varsity program(s)</legend><p>Select every team you play for or coach. You cannot select athletes from these teams.</p>
+<label>Programs<select name="varsityPrograms" multiple size="6" aria-label="Your Brock varsity programs">
 ${Object.entries(VARSITY_PROGRAMS)
-  .map(
-    ([code, name]) =>
-      `<label class="check"><input type="checkbox" name="varsityPrograms" value="${code}">${escape(name)}</label>`,
-  )
+  .map(([code, name]) => `<option value="${code}">${escape(name)}</option>`)
   .join('')}
-</fieldset></fieldset><label class="honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>`
+</select></label></fieldset></fieldset><label class="honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>`
     : ''
 }
 ${view !== 'recover' ? `<label>Password<input name="password" type="password" minlength="8" maxlength="512" autocomplete="${view === 'sign-in' ? 'current-password' : 'new-password'}" required></label>` : ''}

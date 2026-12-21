@@ -19,6 +19,8 @@ import { useRequireUser } from '@/hooks/use-route-access';
 import { heading } from '@/theme';
 import { RulesLink } from '@/components/rules-link';
 import { UpcomingGames } from '@/components/upcoming-games';
+import { BroadcastScoreboard } from '@/components/broadcast-scoreboard';
+import { useDashboardScores } from '@/hooks/use-dashboard-scores';
 
 export default function DashboardScreen() {
   const styles = useThemedStyles(createStyles);
@@ -26,6 +28,7 @@ export default function DashboardScreen() {
   const access = useRequireUser();
   const leagueQuery = useMyLeagues();
   const leagues = leagueQuery.data;
+  const scores = useDashboardScores();
   const competitionQuery = useCompetitions(access.allowed);
   const competitions = competitionQuery.data;
   const programGames = useProgramGames(competitions.map((competition) => competition.id));
@@ -63,6 +66,7 @@ export default function DashboardScreen() {
       ) : (
         <View style={styles.list}>
           {leagues.map((league) => {
+            const score = scores.get(league.id);
             const drafting =
               league.draft && ['active', 'scheduled', 'paused'].includes(league.draft.status);
             const playing = league.status === 'active';
@@ -86,17 +90,34 @@ export default function DashboardScreen() {
                   />
                   <Text style={styles.leagueName}>{league.name}</Text>
                   <Text style={styles.leagueMeta}>
-                    Head-to-head, {league.maxMembers} managers, {league.status}
+                    {league.leagueMode === 'brock_budget'
+                      ? 'Brock Budget'
+                      : league.leagueMode === 'brock_select'
+                        ? 'Brock Select'
+                        : 'Head-to-head'}
+                    , {league.maxMembers} managers, {league.status}
                   </Text>
                 </View>
+                {score ? (
+                  <View style={{ flex: 1, minWidth: 260 }}>
+                    <BroadcastScoreboard
+                      home={score.home}
+                      away={score.away}
+                      homePoints={score.homePoints}
+                      awayPoints={score.awayPoints}
+                      label={`Week ${score.period} · ${score.status}`}
+                      href={`/league/${league.id}?tab=matchup`}
+                    />
+                  </View>
+                ) : null}
                 <View style={styles.actions}>
                   <ActionButton
-                    label={drafting ? 'Enter draft' : playing ? 'Manage lineup' : 'Open league'}
-                    href={primaryHref}
+                    label={drafting ? 'Enter draft' : 'Roster'}
+                    href={drafting ? primaryHref : `/league/${league.id}?tab=roster`}
                   />
                   <ActionButton
-                    label="League activity"
-                    href={`/league/${league.id}`}
+                    label="League"
+                    href={`/league/${league.id}?tab=league`}
                     variant="secondary"
                   />
                 </View>
@@ -106,7 +127,7 @@ export default function DashboardScreen() {
         </View>
       )}
 
-      <SectionTitle title="Upcoming Games" />
+      <SectionTitle title="Scores" detail="Official results and upcoming Brock games" />
       {competitionQuery.loading || programGames.loading ? (
         <LoadingState label="Loading upcoming games" rows={2} />
       ) : competitionQuery.error || programGames.error ? (

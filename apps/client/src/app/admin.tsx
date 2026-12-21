@@ -164,6 +164,11 @@ export default function AdminScreen() {
                   href="/admin/athletes"
                   variant="secondary"
                 />
+                <ActionButton
+                  label="Review message reports"
+                  href="/admin/message-reports"
+                  variant="secondary"
+                />
               </View>
               <View style={styles.actionGroup}>
                 <Text accessibilityRole="header" style={styles.actionTitle}>

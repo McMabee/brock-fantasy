@@ -32,6 +32,7 @@ interface AdminGame {
   away: { name: string } | null;
   program?: string | null;
   source_url?: string | null;
+  oua_url?: string | null;
 }
 
 interface GameDetail {
@@ -75,25 +76,24 @@ const STAT_KEYS: Readonly<Record<'hockey' | 'basketball' | 'volleyball', readonl
     'offensive_rebounds',
     'defensive_rebounds',
     'assists',
-    'blocks',
     'steals',
+    'blocks',
     'turnovers',
     'fouls',
     'foul_out',
   ],
   volleyball: [
     'kills',
+    'assists',
     'aces',
+    'digs',
     'solo_blocks',
     'assisted_blocks',
-    'assists',
-    'digs',
     'attack_errors',
     'service_errors',
     'reception_errors',
-    'setting_errors',
-    'ball_handling_errors',
     'blocking_errors',
+    'ball_handling_errors',
   ],
 };
 
@@ -111,7 +111,7 @@ function displayStat(key: string): string {
   if (key === 'losses') return 'individual loss (0 or 1)';
   if (key === 'full_game_solo') return 'only goalie used, allowing empty-net time (0 or 1)';
   if (key === 'shutouts') return 'shutout — no goals allowed (0 or 1)';
-  if (key === 'foul_out') return 'scorekeeper-declared foul out (0 or 1)';
+  if (key === 'foul_out') return 'foul out at 5 fouls · legacy scorekeeper declaration (0 or 1)';
   return key.replace(/_/gu, ' ');
 }
 
@@ -129,6 +129,8 @@ export default function AdminGamesScreen() {
   const access = useRequireAdmin();
   const [games, setGames] = useState<readonly AdminGame[]>([]);
   const [selected, setSelected] = useState<GameDetail | null>(null);
+  const [showLegacyErrors, setShowLegacyErrors] = useState(false);
+  const [ouaUrl, setOuaUrl] = useState('');
   const [query, setQuery] = useState('');
   const [gameDate, setGameDate] = useState('');
   const [programFilter, setProgramFilter] = useState('');
@@ -224,6 +226,7 @@ export default function AdminGamesScreen() {
       result.data.stats.map((line) => [line.athlete_id, line.stats]),
     );
     setSelected(result.data);
+    setOuaUrl(result.data.game.oua_url ?? '');
     setSource(result.data.game.source_url ?? '');
     setStatus(result.data.game.status);
     setHomeScore(String(result.data.game.home_score ?? 0));
@@ -572,6 +575,56 @@ export default function AdminGamesScreen() {
                 title={`${selected.game.home?.name ?? 'Home'} vs ${selected.game.away?.name ?? 'Away'}`}
                 detail={`Revision ${selected.game.state_version}`}
               />
+              <Field
+                label="Verified OUA game URL"
+                value={ouaUrl}
+                onChange={setOuaUrl}
+                disabled={working}
+              />
+              <ActionButton
+                label="Save official game link"
+                variant="secondary"
+                disabled={working || !ouaUrl.trim()}
+                onPress={() =>
+                  void (async () => {
+                    setWorking(true);
+                    try {
+                      const result = await betaCommand('set_game_oua_url', {
+                        p_game_id: selected.game.id,
+                        p_url: ouaUrl.trim(),
+                        p_expected_version: selected.game.state_version,
+                        p_reason: 'Verified corresponding program, opponent and game date',
+                        p_idempotency_key: newCommandKey(),
+                      });
+                      setMessage(result.error ?? 'Official OUA game link saved');
+                      if (!result.error) await selectGame(selected.game);
+                    } catch {
+                      setMessage(
+                        'Unable to confirm the official game link. Reload before retrying.',
+                      );
+                    } finally {
+                      setWorking(false);
+                    }
+                  })()
+                }
+              />
+              {selected.sport === 'volleyball' ? (
+                <>
+                  <Text style={uiStyles.body}>
+                    January scoring combines attack, service, reception, blocking and ball-handling
+                    errors.
+                  </Text>
+                  <ActionButton
+                    label={
+                      showLegacyErrors
+                        ? 'Hide legacy correction fields'
+                        : 'Legacy scoring corrections'
+                    }
+                    variant="ghost"
+                    onPress={() => setShowLegacyErrors((value) => !value)}
+                  />
+                </>
+              ) : null}
               <View style={styles.scores}>
                 <Choice
                   label="Status"
@@ -659,6 +712,21 @@ export default function AdminGamesScreen() {
                           </View>
                           {included ? (
                             <View style={styles.statInputs}>
+                              {showLegacyErrors && selected.sport === 'volleyball' ? (
+                                <Field
+                                  label="Legacy setting errors"
+                                  value={
+                                    values.setting_errors === undefined
+                                      ? ''
+                                      : String(values.setting_errors)
+                                  }
+                                  onChange={(value) =>
+                                    updateStat(athlete.id, 'setting_errors', value)
+                                  }
+                                  numeric
+                                  disabled={working}
+                                />
+                              ) : null}
                               {statisticKeys(selected.sport ?? 'hockey', athlete.position).map(
                                 (key) =>
                                   [

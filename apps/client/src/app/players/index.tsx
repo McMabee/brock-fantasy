@@ -48,7 +48,7 @@ interface PlayerRow {
 }
 
 export default function PlayerDirectoryScreen() {
-  const [view, setView] = useState<'directory' | 'rankings'>('directory');
+  const [view, setView] = useState<'directory' | 'rankings'>('rankings');
   const styles = useThemedStyles(createStyles);
   const uiStyles = useUiStyles();
   const colors = useThemeColors();
@@ -179,7 +179,7 @@ export default function PlayerDirectoryScreen() {
   return (
     <AppShell
       eyebrow={`Brock six-program pool, ${BETA_SEASON}`}
-      title="Players"
+      title="Player Rankings"
       action={<Pill label={loading ? 'LOADING' : `${players.length} PLAYERS`} tone="info" />}
     >
       <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
@@ -189,7 +189,7 @@ export default function PlayerDirectoryScreen() {
           onPress={() => setView('directory')}
         />
         <ActionButton
-          label="Preseason rankings"
+          label="Player rankings"
           variant={view === 'rankings' ? 'primary' : 'secondary'}
           onPress={() => setView('rankings')}
         />

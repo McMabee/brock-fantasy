@@ -15,7 +15,7 @@ import { usePlayerInsights } from '@/hooks/use-player-insights';
 import { NextGame, PendingConfirmation, projectedPoints } from './player-insights';
 import { DraftPlayerPhoto } from './player-photo';
 
-export { DraftPlayerPhoto, playerHeadshot } from './player-photo';
+export { DraftPlayerPhoto } from './player-photo';
 export function DraftPlayerPanel({
   player,
   onClose,
