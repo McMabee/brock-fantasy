@@ -24,7 +24,7 @@ insert into jan_athletes values('a','mens_volleyball','HT',100,'VB_HT'),('b','me
   ('d','mens_hockey','G',100,'HK_DG'),('e','mens_basketball','BC',100,'BB_BC'),('f','mens_basketball','FC',100,'BB_FC'),
   ('g','mens_volleyball','HT',50,'FLEX_M1'),('h','mens_hockey','F',40,'FLEX_M2'),('i','womens_volleyball','S',30,'FLEX_W1'),('j','womens_basketball','FC',20,'FLEX_W2');
 insert into public.athletes(id,competition_id,team_id,display_name,position,bio)
-select pg_temp.jid(a.name),pg_temp.jid(a.program),pg_temp.jid(pg_temp.jid(a.program)::text||'_home'),a.name,a.position,'{"eligibility":{"kind":"number","value":2}}' from jan_athletes a;
+select pg_temp.jid(a.name),pg_temp.jid(a.program),pg_temp.jid(pg_temp.jid(a.program)::text||'_home'),a.name,a.position,'{"eligibility":"2nd"}' from jan_athletes a;
 insert into public.athlete_seasons(athlete_id,season_id,competition_id,team_id,positions,directory_visible,draft_eligible)
 select pg_temp.jid(name),'b0000000-0000-4000-8000-000000000002',pg_temp.jid(program),pg_temp.jid(pg_temp.jid(program)::text||'_home'),array[position],true,true from jan_athletes;
 insert into public.athlete_season_summaries(athlete_id,season_label,source,kind,fantasy_points,games_played)
