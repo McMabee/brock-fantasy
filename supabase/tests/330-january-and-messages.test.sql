@@ -147,5 +147,8 @@ select is((select count(*) from beta_private.service_email_jobs where dedupe_key
 select pg_temp.jactor('manager');set local role authenticated;
 select is((public.get_january_league(current_setting('test.january_select')::uuid)->'periods'->0->>'points')::numeric,22::numeric,'Season timeline returns the manager weekly result including the captain bonus');
 reset role;
+delete from public.normalized_player_game_stats where athlete_id=pg_temp.jid('h');
+select is((select count(*) from public.january_scores where athlete_id=pg_temp.jid('h')),0::bigint,'Deleting a published source line removes every affected shared score');
+select ok(exists(select 1 from beta_private.january_score_history where athlete_id=pg_temp.jid('h') and previous_points=22 and corrected_points is null),'Deleted source scores retain a correction history record');
 select * from finish();
 rollback;
