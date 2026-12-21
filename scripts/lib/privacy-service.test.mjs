@@ -23,6 +23,34 @@ const input = {
   page: 'https://play.brockfantasy.ca/account?token=secret#private',
 };
 
+test('targeted delivery claims only the authorized job and rejects malformed identifiers', async () => {
+  const env = {
+    EXPO_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321',
+    SUPABASE_SECRET_KEY: 'sb_secret_fixture',
+    RESEND_API_KEY: 'fixture',
+    SERVICE_EMAIL_FROM: 'Brock Fantasy <service@brockfantasy.ca>',
+    EXPO_PUBLIC_APP_ORIGIN: 'https://beta.brockfantasy.ca',
+    SERVICE_EMAIL_UNSUBSCRIBE_SECRET: 'a'.repeat(40),
+  };
+  let calls = 0;
+  const fetcher = async (url, options) => {
+    calls += 1;
+    assert.ok(url.endsWith('/claim_service_email_jobs'));
+    assert.deepEqual(JSON.parse(options.body), { p_limit: 5, p_job_id: jobId });
+    return Response.json([]);
+  };
+  assert.deepEqual(await dispatchServiceEmails(fetcher, env, async () => {}, jobId), {
+    accepted: 0,
+    failed: 0,
+    claimed: 0,
+  });
+  await assert.rejects(
+    dispatchServiceEmails(fetcher, env, async () => {}, 'invalid'),
+    /Invalid email job/u,
+  );
+  assert.equal(calls, 1);
+});
+
 test('activity emails retain delivery identity, hide private bodies and link to category preferences', async () => {
   let delivery;
   const env = {

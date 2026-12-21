@@ -138,12 +138,14 @@ export async function dispatchServiceEmails(
   fetcher = fetch,
   env: Environment = process.env,
   wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
+  jobId?: string,
 ) {
+  if (jobId !== undefined && !uuid.test(jobId)) throw new Error('Invalid email job');
   const config = emailConfiguration(env);
   if (!config) throw new Error('Service email configuration is incomplete');
   const jobs = await serviceRpc<EmailJob[]>(
     'claim_service_email_jobs',
-    { p_limit: 5 },
+    { p_limit: 5, ...(jobId ? { p_job_id: jobId } : {}) },
     fetcher,
     env,
   );

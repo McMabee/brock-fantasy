@@ -6,6 +6,7 @@ exports.resolvePublicDeploymentConfig = (env) => {
   if (env.VERCEL !== '1') return {};
   if (env.VERCEL_ENV === 'preview') {
     const sharedBackend = env.BROCK_PREVIEW_BACKEND === 'live';
+    const approvedBeta = sharedBackend && env.VERCEL_GIT_COMMIT_REF === 'beta';
     const origin = env.EXPO_PUBLIC_APP_ORIGIN;
     const registration = env.PUBLIC_REGISTRATION_ORIGIN;
     const database = env.EXPO_PUBLIC_SUPABASE_URL;
@@ -15,7 +16,7 @@ exports.resolvePublicDeploymentConfig = (env) => {
       'https://www.brockfantasy.ca',
       'https://brockfantasy.ca',
     ]);
-    const isolatedOrigin = (value) => {
+    const isolatedOrigin = (value, approvedOrigin) => {
       try {
         const parsed = new URL(value);
         return (
@@ -23,7 +24,7 @@ exports.resolvePublicDeploymentConfig = (env) => {
           parsed.origin === value &&
           !parsed.username &&
           !parsed.password &&
-          !liveOrigins.has(value)
+          (!liveOrigins.has(value) || (approvedBeta && value === approvedOrigin))
         );
       } catch {
         return false;
@@ -36,9 +37,9 @@ exports.resolvePublicDeploymentConfig = (env) => {
       );
     if (env.BROCK_PREVIEW_BACKEND && !['live', 'isolated'].includes(env.BROCK_PREVIEW_BACKEND))
       issues.push('BROCK_PREVIEW_BACKEND must equal live or isolated');
-    if (!isolatedOrigin(origin))
+    if (!isolatedOrigin(origin, 'https://beta.brockfantasy.ca'))
       issues.push('EXPO_PUBLIC_APP_ORIGIN must be an explicit HTTPS preview origin');
-    if (!isolatedOrigin(registration))
+    if (!isolatedOrigin(registration, 'https://www.brockfantasy.ca'))
       issues.push('PUBLIC_REGISTRATION_ORIGIN must be an explicit HTTPS preview origin');
     if (origin && origin === registration)
       issues.push('EXPO_PUBLIC_APP_ORIGIN and PUBLIC_REGISTRATION_ORIGIN must differ');

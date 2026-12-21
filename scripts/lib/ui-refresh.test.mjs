@@ -88,6 +88,24 @@ test('preview deployments reject live defaults and require isolated explicit ori
     EXPO_PUBLIC_SUPABASE_URL: 'https://fdovowiihxowzatewxgv.supabase.co',
   };
   assert.equal(resolvePublicDeploymentConfig(live).EXPO_PUBLIC_DEPLOYMENT_TARGET, 'preview');
+  const beta = {
+    ...live,
+    VERCEL_GIT_COMMIT_REF: 'beta',
+    EXPO_PUBLIC_APP_ORIGIN: 'https://beta.brockfantasy.ca',
+    PUBLIC_REGISTRATION_ORIGIN: 'https://www.brockfantasy.ca',
+  };
+  assert.equal(
+    resolvePublicDeploymentConfig(beta).EXPO_PUBLIC_APP_ORIGIN,
+    beta.EXPO_PUBLIC_APP_ORIGIN,
+  );
+  assert.throws(
+    () => resolvePublicDeploymentConfig({ ...beta, VERCEL_GIT_COMMIT_REF: 'other' }),
+    /EXPO_PUBLIC_APP_ORIGIN/u,
+  );
+  assert.throws(
+    () => resolvePublicDeploymentConfig({ ...beta, BROCK_PREVIEW_BACKEND: 'isolated' }),
+    /EXPO_PUBLIC_APP_ORIGIN/u,
+  );
   assert.throws(
     () => resolvePublicDeploymentConfig({ ...live, BROCK_PREVIEW_BACKEND: '' }),
     /BROCK_PREVIEW_ISOLATED/u,
