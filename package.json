@@ -79,7 +79,10 @@
     "test:january:local": "supabase test db supabase/tests/330-january-and-messages.test.sql",
     "verify:bundle": "node scripts/verify-bundle-budget.mjs",
     "test:january:browser": "node scripts/test-january-browser.mjs",
-    "test:january:http:local": "node scripts/test-january-http-local.mjs"
+    "test:january:http:local": "node scripts/test-january-http-local.mjs",
+    "verify:january:hosted": "node scripts/verify-january-hosted.mjs",
+    "verify:email:hosted": "node scripts/verify-email-hosted.mjs",
+    "review:oua-links": "node scripts/review-oua-links.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
