@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFile } from 'node:fs/promises';
-import { buildPublishedManifest as buildManifest } from './published-rosters.mjs';
+import { enrichmentFixture } from './enrichment-fixture.mjs';
 import { heightPlan, heightSql, officialHeights } from './height-materialization.mjs';
 
-const manifest = await buildManifest();
-const mapping = JSON.parse(await readFile('data/brock-heights-2026-27.json', 'utf8'));
+const { manifest, heights: mapping } = enrichmentFixture();
 const operator = '11111111-1111-4111-8111-111111111111';
 test('height enrichment retains canonical IDs, provenance and missing heights', () => {
   const plan = heightPlan(manifest, operator, mapping);
-  assert.equal(plan.heights.length + plan.missing.length, 120);
+  assert.equal(plan.heights.length + plan.missing.length, 6);
   assert.ok(plan.heights.length > 0);
   assert.match(heightSql(plan), /a\.bio\|\|jsonb_build_object/u);
   assert.doesNotMatch(heightSql(plan), /insert into public\.athletes/u);

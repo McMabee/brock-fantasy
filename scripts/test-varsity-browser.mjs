@@ -1105,7 +1105,7 @@ try {
       `Acquisition ${theme}: explicit drop, atomic add request, refreshed available athletes`,
     );
     await page.goto(origin + '/players');
-    await page.getByRole('button', { name: 'Preseason rankings', exact: true }).click();
+    await page.getByRole('button', { name: 'Player rankings', exact: true }).click();
     await page.getByText('Published snapshot v1', { exact: false }).waitFor();
     await page.getByRole('link', { name: 'Missing Projection', exact: true }).waitFor();
     await page

@@ -73,7 +73,13 @@
     "check": "pnpm format:check && pnpm lint && pnpm lint:sql && pnpm typecheck && pnpm test && pnpm test:beta-boundary && pnpm build:web && pnpm verify:web-env-boundary && pnpm test:web-auth:local && pnpm test:admin:local && pnpm smoke:mobile",
     "test:launch:browser": "node --experimental-strip-types scripts/test-launch-browser.mjs",
     "test:privacy:browser": "node scripts/test-privacy-accessibility-browser.mjs",
-    "test:scheduled-auto:local": "node scripts/test-registration-migrations.mjs --automatic-drafts"
+    "test:scheduled-auto:local": "node scripts/test-registration-migrations.mjs --automatic-drafts",
+    "cleanup:check": "knip --include files,exports,types,dependencies,duplicates",
+    "cleanup:fix": "knip --fix --fix-type exports,types --no-exit-code",
+    "test:january:local": "supabase test db supabase/tests/330-january-and-messages.test.sql",
+    "verify:bundle": "node scripts/verify-bundle-budget.mjs",
+    "test:january:browser": "node scripts/test-january-browser.mjs",
+    "test:january:http:local": "node scripts/test-january-http-local.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
@@ -84,6 +90,7 @@
     "cheerio": "1.2.0",
     "eslint": "9.39.5",
     "globals": "17.12.0",
+    "knip": "6.53.0",
     "pgsql-parser": "18.2.6",
     "prettier": "3.9.6",
     "supabase": "2.117.0",

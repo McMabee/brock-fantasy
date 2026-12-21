@@ -1,30 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { buildManifest } from '../import-brock-beta-data.mjs';
-import { buildPublishedManifest } from './published-rosters.mjs';
+import { enrichmentFixture } from './enrichment-fixture.mjs';
+import { rosterPlan } from './roster-materialization.mjs';
 import { rosterMetricsPlan, rosterMetricsSql } from './roster-metrics.mjs';
-const current = await buildManifest();
-const published = await buildPublishedManifest();
-const heights = JSON.parse(await readFile('data/brock-heights-2026-27.json', 'utf8'));
-const suppressions = JSON.parse(
-  await readFile('dev/docs/evidence/2026-10-14-roster-suppressions.json', 'utf8'),
-);
+const { manifest: published, heights } = enrichmentFixture();
+const current = structuredClone(published);
+current.imports[0].rows[0].rowNumber = 17;
+const removed = current.imports.filter((source) => source.kind === 'roster').at(-1);
+const removedId = rosterPlan(published, '11111111-1111-4111-8111-111111111111').players.at(-1).id;
+removed.rows = [];
+const suppressions = { athletes: [{ athleteId: removedId, reason: 'Fixture withdrawal' }] };
 const operator = '11111111-1111-4111-8111-111111111111';
 const build = (value = current, exclusions = suppressions) =>
   rosterMetricsPlan(value, published, heights, operator, exclusions);
 test('new supplied stats retain canonical IDs across row shifts and exclude the explicit withdrawal', () => {
   const plan = build();
-  assert.equal(plan.players.length, 119);
+  assert.equal(plan.players.length, 5);
   assert.equal(plan.exclusions.length, 1);
-  assert.equal(plan.players.filter((player) => player.suppliedAdp !== null).length, 119);
-  assert.equal(plan.players.find((player) => player.name === 'James Lawton').previousRow, 180);
+  assert.equal(plan.players.filter((player) => player.suppliedAdp !== null).length, 5);
+  assert.equal(plan.players.find((player) => player.name === 'Fixture Athlete 1').previousRow, 20);
   assert.equal(
-    plan.players.find((player) => player.name === 'James Lawton').provenance.rowNumber,
-    170,
+    plan.players.find((player) => player.name === 'Fixture Athlete 1').provenance.rowNumber,
+    17,
   );
-  assert.equal(plan.players.find((player) => player.name === 'James Lawton').suppliedAdp, 40.6);
-  assert.equal(plan.players.filter((player) => player.height !== null).length, 59);
+  assert.equal(
+    plan.players.find((player) => player.name === 'Fixture Athlete 1').suppliedAdp,
+    40.6,
+  );
+  assert.equal(plan.players.filter((player) => player.height !== null).length, 2);
   assert.match(rosterMetricsSql(plan), /fantasy_withdrawn_at/u);
 });
 test('changed identity, unapproved missing athlete, duplicate row and invalid ADP fail before publication', () => {

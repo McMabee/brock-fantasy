@@ -1,0 +1,570 @@
+/* global document, innerWidth */
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { chromium, firefox, webkit, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import handler from '../api/index.js';
+
+// - Keep browser fixtures synthetic and intercept every data request before it reaches a backend
+const root = path.resolve('apps/client/dist/client');
+const engine = process.env.BROCK_BROWSER ?? 'chromium';
+const browserType = { chromium, firefox, webkit }[engine];
+assert.ok(browserType, 'Choose chromium, firefox or webkit');
+const output = `test-results/january-browser${engine === 'chromium' ? '' : `/${engine}`}`;
+await mkdir(output, { recursive: true });
+const server = createServer(async (request, response) => {
+  try {
+    const url = new URL(request.url, 'http://local');
+    const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
+    const mime = {
+      '.js': 'text/javascript',
+      '.css': 'text/css',
+      '.ttf': 'font/ttf',
+      '.woff2': 'font/woff2',
+      '.png': 'image/png',
+      '.svg': 'image/svg+xml',
+    }[path.extname(file)];
+    if (file.startsWith(root + path.sep) && mime) {
+      response.setHeader('content-type', mime);
+      response.end(await readFile(file));
+    } else await handler(request, response);
+  } catch {
+    response.writeHead(500);
+    response.end('Fixture unavailable');
+  }
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const origin = `http://127.0.0.1:${server.address().port}`;
+const browser = await browserType.launch();
+const id = (n) => `11111111-1111-4111-8111-${String(n).padStart(12, '0')}`;
+const now = Date.now(),
+  stamp = new Date(now).toISOString();
+const pool = 'b0000000-0000-4000-8000-000000000003';
+const players = [
+  ['Alex Hitter', 'volleyball', 'HT', 'mens', 'VB_HT'],
+  ['Blair Hitter', 'volleyball', 'HT', 'womens', 'VB_HT'],
+  ['Casey Setter', 'volleyball', 'S', 'womens', 'VB_LS'],
+  ['Devon Forward', 'hockey', 'F', 'mens', 'HK_F'],
+  ['Emery Forward', 'hockey', 'F', 'womens', 'HK_F'],
+  ['Finley Defender', 'hockey', 'D', 'mens', 'HK_DG'],
+  ['Gray Backcourt', 'basketball', 'BC', 'womens', 'BB_BC'],
+  ['Harper Frontcourt', 'basketball', 'FC', 'mens', 'BB_FC'],
+  ['Indigo Forward', 'hockey', 'F', 'mens', 'FLEX_M1'],
+  ['Jules Forward', 'hockey', 'F', 'womens', 'FLEX_W1'],
+  ['Kai Defender', 'hockey', 'D', 'mens', 'FLEX_M2'],
+  ['Lane Setter', 'volleyball', 'S', 'womens', 'FLEX_W2'],
+].map(([name, sport, position, division, slot], i) => ({
+  id: id(20 + i),
+  name,
+  sport,
+  positions: [position],
+  division,
+  slot,
+  program: `${division}_${sport}`,
+  eligible: true,
+  price: 200,
+  seasonProjection: i < 8 ? 100 : 30,
+  weeklyProjection: i < 8 ? 20 : 6,
+  points: 12,
+}));
+const athletes = players.map((p) => ({
+  id: p.id,
+  display_name: p.name,
+  position: p.positions[0],
+  status: 'active',
+  bio: { program: p.program },
+  competition: { name: p.program },
+  team: { name: 'Brock Badgers' },
+}));
+const teams = [0, 1, 2, 3].map((i) => ({
+  id: id(10 + i),
+  league_id: id(2),
+  owner_id: id(i + 1),
+  name: ['North Court', 'South Court', 'Redline', 'The Badgers'][i],
+  draft_position: i + 1,
+  owner: { display_name: `Manager ${i + 1}`, is_varsity: false },
+}));
+const periods = Array.from({ length: 6 }, (_, i) => ({
+  id: id(100 + i),
+  number: i + 1,
+  startsAt: new Date(now + (i + 1) * 604800000).toISOString(),
+  endsAt: new Date(now + (i + 2) * 604800000).toISOString(),
+}));
+const lineup = players.slice(0, 10).map((p, i) => ({
+  athlete_id: p.id,
+  display_name: p.name,
+  positions: p.positions,
+  slot_code: ['VB_HT', 'BN', 'VB_LS', 'HK_F', 'BN', 'HK_DG', 'BB_BC', 'BB_FC', 'FLEX', 'BN'][i],
+  status: [1, 4, 9].includes(i) ? 'bench' : 'starter',
+  locked: false,
+  locks_at: null,
+}));
+const slots = [...new Set(lineup.map((e) => e.slot_code))].map((slot) => ({
+  slot_code: slot,
+  label: slot,
+  slot_count: slot === 'BN' ? 3 : 1,
+  allowed_positions:
+    slot === 'BN' || slot === 'FLEX'
+      ? ['F', 'D', 'G', 'BC', 'FC', 'HT', 'L', 'S']
+      : lineup.filter((e) => e.slot_code === slot).flatMap((e) => e.positions),
+  is_starter: slot !== 'BN',
+}));
+const report = {
+  hosted: false,
+  browser: engine,
+  checks: [],
+  accessibility: [],
+  errors: [],
+  screenshots: [],
+};
+try {
+  for (const theme of ['light', 'dark'])
+    for (const width of [320, 390, 768, 1440]) {
+      if (process.env.BROCK_BROWSER_CASE && process.env.BROCK_BROWSER_CASE !== `${theme}-${width}`)
+        continue;
+      const context = await browser.newContext({
+        viewport: { width, height: 1000 },
+        colorScheme: theme,
+        reducedMotion: 'reduce',
+      });
+      await context.addCookies([
+        { name: 'bf_theme', value: theme, url: origin },
+        { name: 'bf_consent', value: 'v1.preferences', url: origin },
+        { name: 'bf_csrf', value: 'fixture', url: origin },
+      ]);
+      let mode = 'brock_budget',
+        saved = null,
+        commands = [],
+        requests = [],
+        messages = [];
+      const preferences = Object.fromEntries(
+        ['trades', 'waivers', 'matchups', 'drafts', 'games', 'athletes', 'messages', 'rosters'].map(
+          (c) => [c, 'daily'],
+        ),
+      );
+      await context.route('**/api/**', async (route) => {
+        const url = new URL(route.request().url());
+        const reply = (data) =>
+          route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(data),
+          });
+        if (url.pathname === '/api/auth/session')
+          return reply({
+            user: { id: id(1), email: 'manager@example.test', emailConfirmedAt: stamp },
+            expiresAt: now + 3600000,
+          });
+        if (url.pathname === '/api/admin/status')
+          return reply({ authenticated: true, hasAdminRole: false, isAdmin: false, aal: 'aal1' });
+        if (url.pathname === '/api/auth/csrf') return reply({});
+        if (url.pathname.includes('/forecast'))
+          return reply({
+            available: false,
+            reason: 'At least five verified games are needed',
+            matchups: {},
+            playoff: {},
+          });
+        if (url.pathname.startsWith('/api/command/')) {
+          const name = url.pathname.split('/').at(-1),
+            args = route.request().postDataJSON();
+          commands.push({ name, args });
+          if (name === 'save_january_roster')
+            saved = {
+              id: id(50),
+              revision: 1,
+              captainId: args.p_captain_id,
+              requestedCaptainId: args.p_captain_id,
+              lockedAt: null,
+              entries: args.p_entries.map((e) => ({ athleteId: e.athlete_id, slot: e.slot_code })),
+            };
+          if (name === 'post_direct_message')
+            messages.push({
+              id: id(70 + messages.length),
+              sender_id: id(1),
+              body: args.p_body,
+              created_at: stamp,
+            });
+          if (name === 'set_activity_email_preferences')
+            Object.assign(preferences, args.p_preferences);
+          return reply({ id: id(70), revision: 1 });
+        }
+        if (url.pathname === '/api/data/supabase') {
+          const data = new URL(url.searchParams.get('path'), 'http://fixture'),
+            resource = data.pathname.split('/').at(-1);
+          requests.push(resource);
+          const args = route.request().method() === 'POST' ? route.request().postDataJSON() : {};
+          const league = {
+            id: id(2),
+            league_mode: mode,
+            pool_id: pool,
+            commissioner_id: id(1),
+            ruleset_id: id(9),
+            name:
+              mode === 'classic'
+                ? 'Brock Classic'
+                : mode === 'brock_select'
+                  ? 'Brock Select'
+                  : 'Brock Budget',
+            format: mode === 'classic' ? 'head_to_head' : 'points_leaderboard',
+            status: 'active',
+            max_members: 4,
+            invite_code: 'BADGERS',
+            state_version: 1,
+            roster_format: 'standard',
+            draft_setup_state: 'configured',
+          };
+          if (resource === 'get_league_workspace')
+            return reply({
+              league,
+              teams,
+              draft: mode === 'classic' ? { id: id(60), status: 'complete' } : null,
+            });
+          if (resource === 'get_january_league')
+            return reply({
+              periodId: args.p_period_id ?? periods[0].id,
+              myTeamId: id(10),
+              periods,
+              catalog: players,
+              roster: saved,
+              carryover: null,
+              standings: teams.map((t, i) => ({ ...t, points: 120 - i * 10, week_points: 20 - i })),
+            });
+          if (resource === 'get_direct_conversation')
+            return reply({ members: [{ id: id(2), name: 'Manager Two', unread: 1 }], messages });
+          if (resource === 'get_notification_snapshot')
+            return reply({ notifications: [], unreadCount: 0 });
+          if (resource === 'get_my_participation')
+            return reply({ role: 'none', programs: [], revision: 1, displayName: 'Manager One' });
+          if (resource === 'get_activity_email_preferences') return reply(preferences);
+          if (resource === 'leagues') return reply([league]);
+          if (resource === 'get_league_creation_context')
+            return reply({
+              poolId: pool,
+              seasonLabel: '2026-27',
+              windows: Object.fromEntries(
+                [4, 6, 8, 10].map((n) => [n, { eligible: true, available: true, canCreate: true }]),
+              ),
+            });
+          if (resource === 'get_january_context') return reply({ enabled: true, poolId: pool });
+          if (resource === 'scoring_rulesets')
+            return reply({
+              transaction_config: {
+                freeAgentsEnabled: true,
+                tradesEnabled: true,
+                waiversEnabled: true,
+              },
+              draft_config: { pickSeconds: 120 },
+            });
+          if (resource === 'roster_slot_rules') return reply(slots);
+          if (resource === 'roster_entries')
+            return reply(
+              athletes.slice(0, 4).map((athlete, i) => ({
+                fantasy_team_id: teams[i < 2 ? 0 : 1].id,
+                athlete_id: athlete.id,
+                athlete,
+              })),
+            );
+          if (resource === 'matchups')
+            return reply([
+              {
+                id: id(80),
+                league_id: id(2),
+                period: 1,
+                home_team_id: teams[0].id,
+                away_team_id: teams[1].id,
+                home_points: 128,
+                away_points: 112,
+                status: 'active',
+                stage: 'regular',
+                starts_at: new Date(now - 1000).toISOString(),
+                ends_at: periods[0].endsAt,
+              },
+            ]);
+          if (resource === 'get_matchup_detail')
+            return reply({
+              teams: teams.slice(0, 2).map((t, team) => ({
+                ...t,
+                roster: lineup.map((e, index) => ({
+                  athlete_id: team ? id(300 + index) : e.athlete_id,
+                  name: team ? `Visitor ${e.display_name}` : e.display_name,
+                  slot: e.slot_code,
+                  status: e.status,
+                })),
+                contributors: [],
+              })),
+            });
+          if (resource === 'get_matchup_player_metrics')
+            return reply(
+              Object.fromEntries(
+                [...lineup.map((e) => e.athlete_id), ...lineup.map((_, i) => id(300 + i))].map(
+                  (key) => [
+                    key,
+                    {
+                      gameProjection: 12,
+                      weekProjection: 24,
+                      nextOpponent: 'Guelph',
+                      nextAt: periods[0].startsAt,
+                    },
+                  ],
+                ),
+              ),
+            );
+          if (resource === 'athlete_seasons' || resource === 'pool_rankings')
+            return reply(athletes.map((athlete) => ({ athlete })));
+          if (resource === 'athletes')
+            return reply(
+              athletes.map((p) => ({
+                ...p,
+                availability_status: 'active',
+                availability_revision: 0,
+              })),
+            );
+          if (resource === 'get_player_insights')
+            return reply(
+              players.map((p) => ({
+                id: p.id,
+                displayName: p.name,
+                position: p.positions[0],
+                positions: p.positions,
+                bio: {},
+                programCode: p.program,
+                seasonPoints: 12,
+                seasonProjection: p.seasonProjection,
+                adp: 4,
+                nextGame: null,
+              })),
+            );
+          if (resource === 'get_beta_lineup')
+            return reply({
+              state_version: 1,
+              period: { number: 1, ends_at: periods[0].endsAt },
+              entries: lineup,
+            });
+          if (resource === 'get_roster_week')
+            return reply({
+              period: { number: 1 },
+              periods: [{ number: 1 }, { number: 2 }],
+              rows: lineup.map((e) => ({
+                id: e.athlete_id,
+                name: e.display_name,
+                slot: e.slot_code,
+                points: 12,
+                weekProjection: 24,
+                gameProjection: 12,
+                nextOpponent: 'Guelph',
+              })),
+            });
+          if (resource === 'get_published_preseason_ranking_seasons')
+            return reply({ seasons: ['2026-27'] });
+          if (resource === 'get_published_preseason_rankings' || resource === 'get_week_rankings')
+            return reply({ season: '2026-27', publication: { version: 1 }, rows: [] });
+          if (resource === 'get_league_standings')
+            return reply(
+              teams.map((t, i) => ({
+                fantasy_team_id: t.id,
+                rank: i + 1,
+                wins: 2,
+                losses: 1,
+                ties: 0,
+                points_for: 100,
+                points_against: 80,
+              })),
+            );
+          if (
+            resource === 'get_pool_adp' ||
+            resource === 'get_player_period_metrics' ||
+            resource === 'get_dashboard_scores'
+          )
+            return reply(resource === 'get_dashboard_scores' ? [] : {});
+          return reply([]);
+        }
+        return reply({});
+      });
+      const page = await context.newPage();
+      let phase = 'initial';
+      const go = async (url) => {
+        await page.waitForLoadState('networkidle');
+        phase = 'navigation';
+        await page.goto(url);
+        phase = 'loaded';
+      };
+      page.on('pageerror', (e) =>
+        report.errors.push({ message: e.message, stack: e.stack, phase, url: page.url() }),
+      );
+      await go(`${origin}/league/${id(2)}`);
+      await expect(page.getByText('Brock Budget · Week 1', { exact: true })).toBeVisible();
+      assert.equal(
+        requests.filter((r) => r === 'get_league_workspace').length,
+        1,
+        'one metadata request per workspace load',
+      );
+      const selectors = page.getByRole('combobox');
+      await selectors.first().selectOption(players[0].id);
+      await expect(selectors.nth(1).locator(`option[value="${players[0].id}"]`)).toHaveCount(0);
+      await page.getByRole('button', { name: 'Save weekly roster', exact: true }).click();
+      await expect(
+        page.getByText('Roster saved for the selected week.', { exact: false }),
+      ).toBeVisible();
+      assert.equal(commands.find((c) => c.name === 'save_january_roster').args.p_entries.length, 1);
+      const shot = `${output}/${theme}-${width}-roster.png`;
+      await page.getByRole('tab', { name: 'Roster', exact: true }).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: shot, fullPage: true });
+      report.screenshots.push(shot);
+      await page.getByRole('tab', { name: 'Chat', exact: true }).click();
+      await page.getByLabel('Conversation', { exact: true }).selectOption(id(2));
+      await page.getByRole('textbox', { name: /message/i }).fill('Meet you at the game');
+      await page.getByRole('button', { name: /^Send/ }).click();
+      await expect(page.getByText('Meet you at the game', { exact: true })).toBeVisible();
+      assert.ok(
+        commands.some((c) => c.name === 'post_direct_message' && c.args.p_recipient_id === id(2)),
+      );
+      await page.getByRole('tab', { name: 'League', exact: true }).click();
+      await expect(page.getByText('Season timeline', { exact: true })).toBeVisible();
+      await expect(page.getByText('Upcoming', { exact: true }).first()).toBeVisible();
+      mode = 'brock_select';
+      saved = null;
+      await go(`${origin}/league/${id(2)}`);
+      await expect(page.getByText('Brock Select · Week 1', { exact: true })).toBeVisible();
+      await expect(page.getByLabel('Team captain · 7th Man')).toBeDisabled();
+      for (const [slot, athlete] of [0, 2, 3, 5, 6, 7, 8, 10, 9, 11].entries()) {
+        await page.getByRole('combobox').nth(slot).selectOption(players[athlete].id);
+        await expect(
+          page.getByRole('link', { name: `View ${players[athlete].name}`, exact: true }),
+        ).toBeVisible();
+      }
+      await page.getByLabel('Team captain · 7th Man').selectOption(players[8].id);
+      await page.getByRole('button', { name: 'Save weekly roster', exact: true }).click();
+      await expect(
+        page.getByText('Roster saved for the selected week.', { exact: false }),
+      ).toBeVisible();
+      const selectSave = commands.filter((c) => c.name === 'save_january_roster').at(-1).args;
+      assert.equal(selectSave.p_entries.length, 10);
+      assert.equal(new Set(selectSave.p_entries.map((e) => e.athlete_id)).size, 10);
+      assert.equal(selectSave.p_captain_id, players[8].id);
+      mode = 'classic';
+      await go(`${origin}/league/${id(2)}?tab=roster`);
+      await expect(page.getByRole('button', { name: 'Save lineup', exact: true })).toBeVisible();
+      if (width === 1440) {
+        await page.getByRole('tab', { name: 'Roster', exact: true }).scrollIntoViewIfNeeded();
+        const positions = await page.getByRole('combobox').all();
+        assert.equal(positions.length, 10);
+        for (const control of positions) {
+          const box = await control.boundingBox();
+          assert.ok(
+            box && box.y + box.height <= 1000,
+            'ten lineup controls fit in the desktop viewport',
+          );
+        }
+      }
+      await page.getByRole('tab', { name: 'Matchup', exact: true }).click();
+      await expect(
+        page.getByRole('link', { name: `Visitor ${players[9].name}`, exact: true }),
+      ).toBeVisible();
+      if (width === 1440) {
+        await page.getByRole('tab', { name: 'Matchup', exact: true }).scrollIntoViewIfNeeded();
+        const box = await page
+          .getByRole('link', { name: `Visitor ${players[9].name}`, exact: true })
+          .boundingBox();
+        await page.screenshot({ path: `${output}/${theme}-${width}-matchup.png` });
+        assert.ok(
+          box && box.y + box.height <= 1000,
+          `both ten-player matchup rosters fit in the desktop viewport: ${JSON.stringify(box)}`,
+        );
+      }
+      await go(`${origin}/league/${id(2)}?tab=players`);
+      await expect(page.getByLabel('Search league players', { exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Trade', exact: true }).first().click();
+      await expect(page.getByRole('checkbox')).toHaveCount(2);
+      for (const choice of await page.getByRole('checkbox').all()) {
+        if ((await choice.getAttribute('aria-checked')) !== 'true') await choice.click();
+        await expect(choice).toBeChecked();
+      }
+      await page.getByRole('button', { name: 'Continue to your roster', exact: true }).click();
+      await expect(
+        page.getByText('Choose athletes to offer from your roster', { exact: true }),
+      ).toBeVisible();
+      for (const choice of await page.getByRole('checkbox').all()) {
+        await choice.click();
+        await expect(choice).toBeChecked();
+      }
+      await page.getByRole('button', { name: 'Review trade', exact: true }).click();
+      await page.getByRole('button', { name: 'Confirm trade request', exact: true }).click();
+      await expect(page.getByText('Your request was confirmed', { exact: true })).toBeVisible();
+      const trade = commands.find((c) => c.name === 'propose_trade');
+      assert.equal(trade.args.p_offered_athlete_ids.length, 2);
+      assert.equal(trade.args.p_requested_athlete_ids.length, 2);
+      await page.getByRole('button', { name: 'Select', exact: true }).first().click();
+      await page
+        .getByLabel('Your roster · outgoing athlete', { exact: true })
+        .selectOption(players[0].id);
+      await page.getByRole('button', { name: 'Review pickup', exact: true }).click();
+      await page.getByRole('button', { name: 'Confirm pickup', exact: true }).click();
+      await expect(page.getByText('Your request was confirmed', { exact: true })).toBeVisible();
+      assert.ok(
+        commands.some(
+          (c) => c.name === 'add_free_agent' && c.args.p_athlete_out_id === players[0].id,
+        ),
+      );
+      await go(`${origin}/signup`);
+      const varsity = page.getByRole('checkbox', {
+        name: 'I am a Brock varsity athlete or coach',
+        exact: true,
+      });
+      await expect(varsity).toBeVisible();
+      const programs = page.getByLabel('Your Brock varsity programs', { exact: true });
+      await expect(programs).toBeHidden();
+      await varsity.check();
+      await expect(programs).toBeVisible();
+      await programs.selectOption('mens_hockey');
+      await expect(programs).toHaveValues(['mens_hockey']);
+      await varsity.uncheck();
+      await expect(programs).toBeHidden();
+      await expect(
+        page.getByRole('checkbox', { name: 'I am 18 or turn 18 this calendar year.', exact: true }),
+      ).toBeVisible();
+      await go(`${origin}/league/${id(2)}?tab=standings`);
+      await expect(page.getByText('Playoff bracket', { exact: true })).toBeVisible();
+      await expect(page.getByText('Week 9 · Consolation', { exact: true })).toBeVisible();
+      const axe = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+        .analyze();
+      report.accessibility.push({ theme, width, violations: axe.violations });
+      assert.deepEqual(
+        axe.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })),
+        [],
+      );
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+        false,
+        'no page-level horizontal overflow',
+      );
+      await go(`${origin}/email-preferences`);
+      await expect(page.getByText('Email preferences', { exact: true }).first()).toBeVisible();
+      await page.getByLabel('Direct messages', { exact: true }).selectOption('off');
+      await page.getByRole('button', { name: 'Save email preferences', exact: true }).click();
+      assert.ok(
+        commands.some(
+          (c) =>
+            c.name === 'set_activity_email_preferences' && c.args.p_preferences.messages === 'off',
+        ),
+      );
+      report.checks.push(
+        `${theme}-${width}: Budget saves, unique selections, Select captain guard, DM sends, timeline, player market, consolation, preferences, accessibility and responsive layout`,
+      );
+      await page.waitForLoadState('networkidle');
+      phase = 'closing';
+      await context.close();
+    }
+  assert.ok(report.checks.length > 0, 'Choose an existing browser theme and viewport case');
+  await writeFile(`${output}/report.json`, JSON.stringify(report, null, 2));
+  assert.deepEqual(report.errors, []);
+  console.log(
+    `January browser checks passed in ${report.checks.length} theme/viewport combinations`,
+  );
+} finally {
+  await browser.close();
+  await new Promise((resolve) => server.close(resolve));
+}

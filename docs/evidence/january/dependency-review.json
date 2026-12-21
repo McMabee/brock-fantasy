@@ -1,0 +1,161 @@
+{
+  "reviewedAt": "2026-12-20",
+  "baseCommit": "8e5d4844543efca71b151d10af73446ce60e27a6",
+  "lockfile": "pnpm-lock.yaml",
+  "lockfileSha256": "0474d049ae08f6339d14e7ec51959f265ce932a86535fbdd1b6008046f1c016c",
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 9,
+      "moderate": 32,
+      "high": 18,
+      "critical": 3
+    },
+    "dependencies": 870,
+    "devDependencies": 0,
+    "optionalDependencies": 0,
+    "totalDependencies": 870
+  },
+  "highAndCritical": [
+    {
+      "package": "vite",
+      "severity": "high",
+      "affected": ">=8.3.0 <=8.3.2",
+      "patched": ">=8.3.3",
+      "url": "https://github.com/advisories/GHSA-587h-7wmj-h5pm",
+      "paths": [".>vitest>vite", "packages__domain>vitest>vite"]
+    },
+    {
+      "package": "zod",
+      "severity": "high",
+      "affected": "<4.6.6",
+      "patched": ">=4.6.6",
+      "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5",
+      "paths": [
+        ".>@vercel/functions>@vercel/oidc>@vercel/cli-config>zod",
+        "packages__domain>zod",
+        "apps__client>expo>@expo/cli>zod"
+      ]
+    },
+    {
+      "package": "decode-uri-component",
+      "severity": "high",
+      "affected": "<=0.5.0",
+      "patched": ">=0.5.1",
+      "url": "https://github.com/advisories/GHSA-qr28-fpjm-wq7f",
+      "paths": ["apps__client>expo-router>query-string>decode-uri-component"]
+    },
+    {
+      "package": "node-forge",
+      "severity": "high",
+      "affected": "<=1.4.0",
+      "patched": ">=1.4.1",
+      "url": "https://github.com/advisories/GHSA-7wch-p9px-956x",
+      "paths": ["apps__client>expo>@expo/cli>node-forge"]
+    },
+    {
+      "package": "node-forge",
+      "severity": "high",
+      "affected": "<=1.4.0",
+      "patched": ">=1.4.1",
+      "url": "https://github.com/advisories/GHSA-jc66-7q78-782g",
+      "paths": ["apps__client>expo>@expo/cli>node-forge"]
+    },
+    {
+      "package": "node-forge",
+      "severity": "high",
+      "affected": "<=1.4.0",
+      "patched": ">=1.4.1",
+      "url": "https://github.com/advisories/GHSA-8hrf-8g6f-7xwp",
+      "paths": ["apps__client>expo>@expo/cli>node-forge"]
+    },
+    {
+      "package": "node-forge",
+      "severity": "high",
+      "affected": "<=1.4.0",
+      "patched": ">=1.4.1",
+      "url": "https://github.com/advisories/GHSA-hqq3-7jhf-c5jx",
+      "paths": ["apps__client>expo>@expo/cli>node-forge"]
+    },
+    {
+      "package": "node-forge",
+      "severity": "high",
+      "affected": "<=1.4.0",
+      "patched": ">=1.4.1",
+      "url": "https://github.com/advisories/GHSA-5x38-2vff-x55p",
+      "paths": ["apps__client>expo>@expo/cli>node-forge"]
+    },
+    {
+      "package": "node-forge",
+      "severity": "high",
+      "affected": "<=1.4.0",
+      "patched": ">=1.4.1",
+      "url": "https://github.com/advisories/GHSA-6qrw-m8cv-hcxf",
+      "paths": ["apps__client>expo>@expo/cli>node-forge"]
+    },
+    {
+      "package": "cross-spawn",
+      "severity": "critical",
+      "affected": ">=7.0.0 <7.1.0",
+      "patched": ">=7.1.0",
+      "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+      "paths": [".>eslint>cross-spawn"]
+    },
+    {
+      "package": "node-forge",
+      "severity": "high",
+      "affected": "<=1.4.0",
+      "patched": ">=1.4.1",
+      "url": "https://github.com/advisories/GHSA-2g46-22mc-6gwp",
+      "paths": ["apps__client>expo>@expo/cli>node-forge"]
+    },
+    {
+      "package": "ws",
+      "severity": "high",
+      "affected": ">=8.0.0 <8.23.0",
+      "patched": ">=8.23.0",
+      "url": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+      "paths": [".>@vercel/functions>ws"]
+    },
+    {
+      "package": "ws",
+      "severity": "high",
+      "affected": ">=7.0.0 <7.5.14",
+      "patched": ">=7.5.14",
+      "url": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+      "paths": ["apps__client>@react-native/metro-config>metro-config>metro>ws"]
+    },
+    {
+      "package": "cross-spawn",
+      "severity": "high",
+      "affected": ">=7.0.4 <7.1.0",
+      "patched": ">=7.1.0",
+      "url": "https://github.com/advisories/GHSA-m6qr-m48x-3xhh",
+      "paths": [".>eslint>cross-spawn"]
+    },
+    {
+      "package": "cross-spawn",
+      "severity": "high",
+      "affected": ">=7.0.0 <7.1.1",
+      "patched": ">=7.1.1",
+      "url": "https://github.com/advisories/GHSA-w3gc-668g-rf8f",
+      "paths": [".>eslint>cross-spawn"]
+    },
+    {
+      "package": "node-forge",
+      "severity": "high",
+      "affected": "<=1.4.0",
+      "patched": ">=1.4.1",
+      "url": "https://github.com/advisories/GHSA-rhr8-3pm8-cq29",
+      "paths": ["apps__client>expo>@expo/cli>node-forge"]
+    },
+    {
+      "package": "vite",
+      "severity": "critical",
+      "affected": ">=8.3.0 <8.3.7",
+      "patched": ">=8.3.7",
+      "url": "https://github.com/advisories/GHSA-p4f5-76q4-ffq7",
+      "paths": [".>vitest>vite", "packages__domain>vitest>vite"]
+    }
+  ]
+}
