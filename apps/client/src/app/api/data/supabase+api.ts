@@ -34,6 +34,7 @@ const tables = new Set([
   'waiver_claims',
 ]);
 const readRpc = new Set([
+  'get_january_leaderboard',
   'get_direct_message_reports',
   'get_league_workspace',
   'get_player_period_metrics',

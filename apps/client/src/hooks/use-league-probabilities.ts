@@ -9,7 +9,7 @@ import { useSession } from '@/providers/session-provider';
 import { supabase } from '@/lib/supabase';
 import { webRequest } from '@/lib/web-request';
 
-export function useLeagueProbabilities(leagueId: string, revision?: number) {
+export function useLeagueProbabilities(leagueId: string, revision?: number | string) {
   const { readScope } = useSession();
   const [state, setState] = useState<{
     scope: object;

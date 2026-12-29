@@ -1,6 +1,8 @@
 # January competition and broadcast UI update
 
-Implementation branch: `feat/january-broadcast`
+Current implementation branch: `beta`
+
+Owner revisions agreed December 29, 2026 supersede the original PDF where noted below. The new migration and UI changes are local until the beta release steps are performed.
 
 This change implements the supplied **January leagues types.pdf** and the later
 product decisions. The PDF is a requirements source; operational instructions in
@@ -9,11 +11,13 @@ documents do not grant deployment or messaging permission.
 ## Product contract
 
 - Classic leagues retain their existing draft, exclusive ownership and scoring
-- January leagues use independent shared selections without drafts or transactions
+- January uses one official shared Budget competition and one official shared Select competition per season, without drafts, chat, trades or waivers
+- Enter from separate Budget and Select dashboard tabs below Join/Create, with one entry per account per format and no private January creation
+- Registration closes January 8, 2027 at 00:00 America/Toronto with no late entrants
+- Existing leagues and their saved rosters, calendar and scoring remain separate
 - Each roster contains unique athletes, including core and FLEX selections
-- Budget has six Toronto Sunday–Saturday weeks from January 3 through February 13, 2027
-- Select has four weeks from January 17 through February 13, 2027
-- February 14 games do not score
+- Both formats run January 8 through February 20, 2027, with an extended January 8–16 opening week followed by January 17–23, January 24–30, January 31–February 6, February 7–13 and February 14–20
+- The scoring end is exclusive February 21 at 00:00 America/Toronto
 - Current rosters lock for the whole week; the next week can be prepared in advance
 - Unchanged rosters carry forward, including catch-up after missed worker ticks
 - Prices equal eligibility year × 100, with a 2,000-coin Budget limit and at most eight athletes
@@ -23,35 +27,57 @@ documents do not grant deployment or messaging permission.
   rostered comparator in the same position group
 - Captain fallback retains an eligible choice, then selects the highest projected eligible
   FLEX athlete; no eligible choice means base points and a notice
-- Select scores all ten athletes, with a single 10% captain bonus
+- Select scores all ten athletes, with a single 15% captain bonus for the new competition; legacy version 1 retains its 10% bonus
 - Varsity participants cannot acquire athletes from their own program
 
-## PDF implementation map
+## December 29 owner revision map
 
-| Source                   | Implementation                                                                                                                                           |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pages 1–2: Budget        | Domain validation, immutable price catalog, independent weekly roster snapshots, shared scoring, cumulative leaderboard                                  |
-| Pages 3–5: Select        | Ten unique athletes, core/FLEX validation, weekly captain validation, fallback, bonus, correction history                                                |
-| Page 6: signup           | Exact varsity checkbox, conditional role/program controls, retained age eligibility check and policy links                                               |
-| Page 6: dashboard        | Linked matchup scoreboards, Roster/League actions, Scores and official game links                                                                        |
-| Pages 6–7: rankings      | Player Rankings navigation, season or weeks 1–10, dense published ranking rows, no availability filter in rankings                                       |
-| Page 7: creation         | Visual format choices and even-number manager slider for 4/6/8/10                                                                                        |
-| Page 7: league workspace | Roster, Matchup, Players, Standings, Chat, League; January uses Scores for its leaderboard format                                                        |
-| Page 7: roster           | Inline position editing, week navigation, actual points, next opponent, game/week projections, compact desktop starter/bench columns                     |
-| Page 8: matchups         | Two dense rosters, right-aligned points, projections, weekly score strip, estimated win chance when supported by data                                    |
-| Pages 8–9: players       | Ownership and position filters, name/stats/projections/ADP sorts, season/week selection, claims/trades, guided multi-athlete proposals and pickups       |
-| Page 9: standings        | Playoff probabilities and championship/consolation bracket, including Week 9 placement games                                                             |
-| Page 9: chat             | Member dropdown, direct conversations, unread markers, mute/report and an MFA-protected reported-message review screen                                   |
-| Page 10: League          | Season schedule/results, activity window defaulting to seven days, manager settings, classic draft results, rules and commissioner controls              |
-| Page 10: athlete bios    | Expandable weeks and games, weekly score/projection, titles above statistics, per-game breakdown, combined volleyball errors, history above logs         |
-| Page 11: admin           | Requested volleyball order, legacy setting-error correction behind an explicit control, basketball steals before blocks, five-foul January foul-out rule |
-| Page 11: emails          | Per-category immediate/daily/weekly/off preferences, durable digests, privacy-safe message notices, suppression rechecks                                 |
+All 13 files in [owner-note-pictures](../dev/owner-note-pictures/) were reviewed as references while retaining Brock colors and typography.
+
+| Reference             | Implemented behavior                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| IMG_0905              | Six independent varsity program checkboxes, including nonadjacent selections                                |
+| IMG_0906 and IMG_0908 | Actual matchup scores, projected totals, available win estimates, record and ordinal standing               |
+| IMG_0911              | Separate Budget and Select dashboard tabs beneath Join/Create                                               |
+| IMG_0912              | Consolidated January Leaderboard and removal of January Chat                                                |
+| IMG_0913              | Complete Select saves, individual eligibility validation, draft preservation and revision-conflict recovery |
+| IMG_0914              | Pre-January athlete records labeled 1st Half, with post-competition games kept separate                     |
+| IMG_0915              | Personal schedule by default, with other teams selectable                                                   |
+| IMG_0916              | Player acquisitions and multi-athlete trades in a panel with persistent confirmation actions                |
+| IMG_0917 and IMG_0918 | Explicit Playoff % column and supported estimates                                                           |
+| IMG_0920              | January total points, personal position, Top 5 and a paginated leaderboard                                  |
+| IMG_0921              | Championship and consolation pairings, with provisional seeds clearly identified                            |
+
+The January Players tab shares row presentation and player metrics with head-to-head Players, while its actions edit shared weekly selections. January saves coordinate by team and week, not by the entire competition. The legacy varsity membership trigger skips January draft templates, avoiding a concurrency deadlock discovered by the 50-user HTTP test.
+
+Official competitions have a nullable member cap, a unique season/format key, incremental weekly/season totals, 50-row leaderboard pages and compact workspace metadata. Direct roster reads retain privacy between official entrants. Rollover caches projections per period and resumes across bounded batches. Existing private January fixtures verify compatibility without enabling new private January creation.
+
+## Original PDF implementation map
+
+| Source                   | Implementation                                                                                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pages 1–2: Budget        | Domain validation, immutable price catalog, independent weekly roster snapshots, shared scoring, cumulative leaderboard                                        |
+| Pages 3–5: Select        | Ten unique athletes, core/FLEX validation, weekly captain validation, fallback, bonus, correction history                                                      |
+| Page 6: signup           | Exact varsity checkbox, conditional role/program controls, retained age eligibility check and policy links                                                     |
+| Page 6: dashboard        | Linked matchup scoreboards, Roster/League actions, Scores and official game links                                                                              |
+| Pages 6–7: rankings      | Player Rankings navigation, season or weeks 1–10, dense published ranking rows, no availability filter in rankings                                             |
+| Page 7: creation         | Visual format choices and even-number manager slider for 4/6/8/10                                                                                              |
+| Page 7: league workspace | Roster, Matchup, Players, Standings, Chat, League; January uses Roster, Leaderboard, Players and League, with Scores/Standings links redirected to Leaderboard |
+| Page 7: roster           | Inline position editing, week navigation, actual points, next opponent, game/week projections, compact desktop starter/bench columns                           |
+| Page 8: matchups         | Two dense rosters, right-aligned points, projections, weekly score strip, estimated win chance when supported by data                                          |
+| Pages 8–9: players       | Ownership and position filters, name/stats/projections/ADP sorts, season/week selection, claims/trades, guided multi-athlete proposals and pickups             |
+| Page 9: standings        | Playoff probabilities and championship/consolation bracket, including Week 9 placement games                                                                   |
+| Page 9: chat             | Member dropdown, direct conversations, unread markers, mute/report and an MFA-protected reported-message review screen                                         |
+| Page 10: League          | Season schedule/results, activity window defaulting to seven days, manager settings, classic draft results, rules and commissioner controls                    |
+| Page 10: athlete bios    | Expandable weeks and games, weekly score/projection, titles above statistics, per-game breakdown, combined volleyball errors, history above logs               |
+| Page 11: admin           | Requested volleyball order, legacy setting-error correction behind an explicit control, basketball steals before blocks, five-foul January foul-out rule       |
+| Page 11: emails          | Per-category immediate/daily/weekly/off preferences, durable digests, privacy-safe message notices, suppression rechecks                                       |
 
 Official OUA game URLs must be supplied or reviewed by an administrator in the game
 editor. The application shows a pending state when no verified game URL exists. No
 game URL was fabricated or bulk-published by this change.
 
-Probabilities are deterministic 10,000-outcome simulations using current supplied
+Projected totals remain available independently of probability history. Probabilities are deterministic 10,000-outcome simulations using current supplied
 projections and verified historical game samples. They display an unavailable state
 when a starter lacks five verified samples or a valid projection. They are estimates,
 not a guarantee. Historical standings and earned points remain authoritative.
@@ -95,6 +121,8 @@ pnpm exec supabase db lint --local --level error
 pnpm build:ui-fixture
 pnpm test:january:http:local
 pnpm test:january:browser
+pnpm test:varsity:browser
+pnpm test:auth-layout:browser
 pnpm verify:bundle
 ```
 
@@ -130,7 +158,7 @@ The metadata RPC is required by every league workspace. Hosted builds probe the
 protected January RPCs and refuse missing schemas or unintended anonymous access.
 
 1. Select the January preview backend and take a verified database backup
-2. Review and apply migrations `20261207233940` through `20261221023000` in order
+2. On the existing beta backend, verify the previously deployed migrations and apply `20261229010000_public_january_competitions.sql` after backup and local rehearsal; do not edit applied migrations
 3. Verify RLS, grants, worker cron registrations and the updated service email worker
 4. Configure Vercel branch-scoped Preview origins and its Supabase connection using
    [the preview environment guide](preview-environment.md)
@@ -171,8 +199,8 @@ outside Git and use only explicitly authorized recipients.
 ## Client development timeline
 
 The original planning baseline was **40–50 working days (320–400 hours), or 10–12
-calendar weeks**, including review, acceptance and release contingency. The product
-implementation and authorized beta rollout are complete; the historical table below
+calendar weeks**, including review, acceptance and release contingency. The original product
+implementation and December 20 beta rollout were completed; December 29 owner revisions require a new release; the historical table below
 is not the remaining development estimate.
 
 | Milestone                                                    | Client-facing allowance |
@@ -184,8 +212,15 @@ is not the remaining development estimate.
 | Performance, accessibility and cross-device refinement       | Weeks 7–9               |
 | Client acceptance, email verification and staged release     | Weeks 10–12             |
 
-For the remaining work, allow **2–3 working days** for client/owner review, physical
-devices and historical fixture maintenance, followed by **half to one working day**
+For the remaining work, allow **2–3 working days** for client/owner review and physical
+devices, followed by **half to one working day**
 for production release after your PR is merged. Monitor for another 24–48 hours.
-New client revisions and response delays add time. Budget starts January 3, 2027,
-and Select starts January 17, 2027; the beta is available for review now.
+New client revisions and response delays add time. Both official competitions start January 8, 2027; the beta is available for review now.
+
+## Owner revision release boundary
+
+The December 29 migration is prepared and rehearsed locally. No hosted migration, Git push, email test, or Vercel deployment is established by this implementation pass. Apply the additive migration before deploying the dependent beta UI, then verify signed-in Budget/Select entry before January 8, complete saves, leaderboard privacy and owner/admin access. The hosted verification script now removes only disposable entries and memberships, never the shared competitions, and still requires explicit live-test flags and private credentials.
+
+Keep the previously deployed application's historical evidence separate from new local evidence. Production promotion and the PR remain with Ty. Physical-device acceptance, owner/admin MFA, the missing source projection, provider-limited OUA destination reads, default-branch cleanup activation and field performance remain release gates.
+
+The final local revision checks passed 1,420 SQL assertions, 64 domain tests, 134 helper tests, all 24 January browser cases, the modernized varsity suite and eight signup layouts. Web/native exports and the 677 KiB gzip bundle check passed. See [sanitized owner revision evidence](evidence/january/owner-revision-verification.json).

@@ -71,21 +71,28 @@ export default function RulesScreen() {
         {selected === 'january' ? (
           <Card style={styles.article}>
             <RulesHeading title="January 2027 competitions" />
+            <Paragraph title="One shared competition per format">
+              Enter Brock Budget or Brock Select from their dashboard tabs. Each format has one
+              competition for all entrants, with one entry per account. Registration closes January
+              8, 2027 at midnight Toronto time. Both formats have six scoring weeks: January 8–16,
+              January 17–23, January 24–30, January 31–February 6, February 7–13, and February
+              14–20. Late entry is unavailable.
+            </Paragraph>
             <Paragraph title="Shared selections and weekly locks">
               Choose athletes independently. The same athlete can appear on different managers’
               teams in one league. Each athlete can fill only one position on your own roster. There
-              is no draft, trading, or waiver queue in these modes. Your full roster locks each
-              Sunday at midnight Toronto time and carries forward automatically. Prepare the next
-              week while the current week scores. Athletes from a program you play for or coach
-              remain restricted.
+              is no draft, trading, or waiver queue in these modes. Your opening roster locks
+              January 8 at midnight Toronto time, with later weekly locks each Sunday at midnight
+              and carries forward automatically. Prepare the next week while the current week
+              scores. Athletes from a program you play for or coach remain restricted.
             </Paragraph>
-            <Paragraph title="Brock Budget · January 3–February 13">
+            <Paragraph title="Brock Budget · January 8–February 20">
               Spend up to 2,000 Badger Coins on up to eight athletes. Each eligibility year costs
               100 coins. Fill up to two volleyball hitters, one libero or setter, two hockey
               forwards, one hockey defender or goalie, one basketball backcourt player, and one
               frontcourt player. A partial roster can score.
             </Paragraph>
-            <Paragraph title="Brock Select · January 17–February 13">
+            <Paragraph title="Brock Select · January 8–February 20">
               Choose exactly ten unique athletes: one in each of the six core position groups, plus
               two men’s FLEX athletes and two women’s FLEX athletes. The four FLEX athletes must
               have the four lowest season projections on your roster. Equal projections at the
@@ -94,14 +101,14 @@ export default function RulesScreen() {
             <Paragraph title="Select captain · Current week’s projections">
               Choose a FLEX athlete whose current weekly projection is strictly lower than at least
               one other rostered athlete in the same position group. Defenders and goalies share a
-              group, as do liberos and setters. The captain earns a 10% bonus; all ten athletes earn
+              group, as do liberos and setters. The captain earns a 15% bonus; all ten athletes earn
               base points. The system retains an eligible captain at lock, otherwise chooses the
               highest projected eligible FLEX athlete. If none qualifies, your team earns base
               points without a captain bonus and receives a notification.
             </Paragraph>
             <Paragraph title="Scoring and season end">
               January scoring ignores volleyball setting errors and applies the basketball foul-out
-              penalty at five personal fouls. Games must start before February 14 at midnight
+              penalty at five personal fouls. Games must start before February 21 at midnight
               Toronto time. Corrections update every eligible shared roster. Existing Classic
               leagues retain their established scoring and exclusive ownership rules.
             </Paragraph>

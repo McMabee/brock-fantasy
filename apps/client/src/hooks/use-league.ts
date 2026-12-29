@@ -24,6 +24,9 @@ import { useActivePoll, useScreenActive } from '@/hooks/use-active-poll';
 
 interface LeagueRow {
   league_mode: League['leagueMode'];
+  official_january?: boolean;
+  january_rule_version?: string;
+  member_count?: number;
   id: string;
   competition_id: string | null;
   pool_id: string | null;
@@ -32,7 +35,7 @@ interface LeagueRow {
   name: string;
   format: League['format'];
   status: League['status'];
-  max_members: number;
+  max_members: number | null;
   invite_code: string;
   state_version: number;
   draft_scheduled_for: string | null;
@@ -228,7 +231,11 @@ export function useLeague(
           error: result.error,
         })),
         ['all', 'standings'].includes(section)
-          ? client.rpc('get_league_standings', { p_league_id: leagueId })
+          ? metadata.then(async (result) =>
+              (result.data as { league?: LeagueRow } | null)?.league?.league_mode === 'classic'
+                ? client.rpc('get_league_standings', { p_league_id: leagueId })
+                : { data: [], error: null },
+            )
           : Promise.resolve({ data: [], error: null }),
         metadata.then((result) => ({
           data: (result.data as { draft: DraftRow | null } | null)?.draft ?? null,
@@ -274,6 +281,9 @@ export function useLeague(
     const league: League = {
       id: row.id,
       leagueMode: row.league_mode ?? 'classic',
+      officialJanuary: row.official_january ?? false,
+      ...(row.january_rule_version ? { januaryRuleVersion: row.january_rule_version } : {}),
+      ...(row.member_count != null ? { memberCount: row.member_count } : {}),
       competitionId: row.competition_id,
       ...(row.pool_id ? { playerPoolId: row.pool_id } : {}),
       commissionerId: row.commissioner_id ?? '',
@@ -406,7 +416,7 @@ export function useLeague(
   useActivePoll(
     reload,
     !shared && active && Boolean(user?.id && leagueId) && Platform.OS === 'web',
-    5000,
+    data.league?.officialJanuary ? 30000 : 5000,
   );
   useEffect(() => {
     if (shared || !active || !supabase || !leagueId || !user?.id || Platform.OS === 'web') return;

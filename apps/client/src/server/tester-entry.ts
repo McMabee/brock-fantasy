@@ -47,11 +47,14 @@ ${
 <label class="check"><input type="checkbox" id="varsity-toggle">I am a Brock varsity athlete or coach</label>
 <label>Your role<select name="varsityRole"><option value="none">Neither athlete nor coach</option><option value="athlete">Varsity athlete</option><option value="coach">Varsity coach</option><option value="athlete_coach">Athlete and coach</option></select></label>
 <fieldset class="varsity-programs"><legend>Your Brock varsity program(s)</legend><p>Select every team you play for or coach. You cannot select athletes from these teams.</p>
-<label>Programs<select name="varsityPrograms" multiple size="6" aria-label="Your Brock varsity programs">
+<div class="program-checkboxes" role="group" aria-label="Your Brock varsity programs">
 ${Object.entries(VARSITY_PROGRAMS)
-  .map(([code, name]) => `<option value="${code}">${escape(name)}</option>`)
+  .map(
+    ([code, name]) =>
+      `<label class="check"><input type="checkbox" name="varsityPrograms" value="${code}">${escape(name)}</label>`,
+  )
   .join('')}
-</select></label></fieldset></fieldset><label class="honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>`
+</div></fieldset></fieldset><label class="honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>`
     : ''
 }
 ${view !== 'recover' ? `<label>Password<input name="password" type="password" minlength="8" maxlength="512" autocomplete="${view === 'sign-in' ? 'current-password' : 'new-password'}" required></label>` : ''}

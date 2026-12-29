@@ -56,11 +56,35 @@ const entries: JanuarySelection[] = [
 ].map((slot, i) => ({ slot, athleteId: catalog[i]!.id }));
 
 describe('January roster contracts', () => {
-  it('uses separate Sunday calendars ending before February 14', () => {
+  it('preserves the original calendar for legacy leagues', () => {
+    expect(januaryPeriods('brock_select', 'brock-january-2027.1')).toHaveLength(4);
+    expect(januaryPeriods('brock_budget', 'brock-january-2027.1')[0]?.startsAt).toBe(
+      '2027-01-03T05:00:00.000Z',
+    );
+  });
+  it('matches the database captain rounding for fractional negative scores', () => {
+    expect(
+      scoreJanuaryGame(
+        'hockey',
+        ['F'],
+        { goals: 0, assists: 0, power_play_goals: 0, short_handed_goals: 0, penalty_minutes: 0.5 },
+        true,
+      ).total,
+    ).toBe(-0.58);
+  });
+  it('uses an extended opening week followed by five Toronto Sunday weeks', () => {
     for (const mode of ['brock_budget', 'brock_select'] as const) {
       const periods = januaryPeriods(mode);
-      expect(periods).toHaveLength(mode === 'brock_budget' ? 6 : 4);
-      expect(periods.at(-1)?.endsAt).toBe('2027-02-14T05:00:00.000Z');
+      expect(periods).toHaveLength(6);
+      expect(periods[0]?.startsAt).toBe('2027-01-08T05:00:00.000Z');
+      expect(periods[0]?.endsAt).toBe('2027-01-17T05:00:00.000Z');
+      expect(periods.at(-1)?.endsAt).toBe('2027-02-21T05:00:00.000Z');
+      for (let index = 1; index < periods.length; index++) {
+        expect(periods[index]?.startsAt).toBe(periods[index - 1]?.endsAt);
+        expect(Date.parse(periods[index]!.endsAt) - Date.parse(periods[index]!.startsAt)).toBe(
+          7 * 86400000,
+        );
+      }
     }
   });
   it('accepts a partial Budget roster and applies prices and positional caps', () => {
@@ -143,7 +167,8 @@ describe('January roster contracts', () => {
       foul_out: 0,
     };
     expect(scoreJanuaryGame('basketball', ['BC'], stats).total).toBe(12);
-    expect(scoreJanuaryGame('basketball', ['BC'], stats, true).total).toBe(13.2);
+    expect(scoreJanuaryGame('basketball', ['BC'], stats, true).total).toBe(13.8);
+    expect(scoreJanuaryGame('basketball', ['BC'], stats, true, 0.1).total).toBe(13.2);
   });
   it('removes setting errors only from the January scoring version', () => {
     const stats = {

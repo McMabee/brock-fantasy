@@ -32,7 +32,7 @@ const admin = async (path, method, body) => {
 };
 const browser = await chromium.launch({ headless: true });
 const users = [];
-const leagues = [];
+const competitionIds = new Set();
 const contexts = [];
 const report = {
   origin,
@@ -72,7 +72,11 @@ try {
         varsity_role: 'none',
         varsity_programs: [],
         beta_age_eligible: true,
-        beta_eligibility_year: 2026,
+        beta_eligibility_year: Number(
+          new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric' }).format(
+            new Date(),
+          ),
+        ),
         beta_eligibility_policy_version: 'brock-beta-eligibility-2026-10-06.1',
       },
     });
@@ -101,16 +105,12 @@ try {
   const config = await ok(manager, 'get_january_context', {}, true);
   assert.equal(config.enabled, true);
   const create = async (mode) => {
-    const name = `January release ${mode === 'brock_budget' ? 'Budget' : 'Select'} ${randomUUID().slice(0, 8)}`;
-    const receipt = await ok(manager, 'create_january_league', {
-      p_name: name,
+    const receipt = await ok(manager, 'join_january_competition', {
       p_team_name: 'Release first team',
-      p_pool_id: config.poolId,
-      p_max_members: 4,
       p_mode: mode,
       p_idempotency_key: newCommandKey(),
     });
-    leagues.push({ id: receipt.league_id, name });
+    competitionIds.add(receipt.league_id);
     return receipt.league_id;
   };
   const budget = await create('brock_budget');
@@ -146,9 +146,8 @@ try {
       .status,
     409,
   );
-  const workspace = await ok(manager, 'get_league_workspace', { p_league_id: budget }, true);
-  await ok(other, 'join_league', {
-    p_invite_code: workspace.league.invite_code,
+  await ok(other, 'join_january_competition', {
+    p_mode: 'brock_budget',
     p_team_name: 'Release shared team',
     p_idempotency_key: newCommandKey(),
   });
@@ -160,23 +159,23 @@ try {
   report.checks.push(
     'Budget prices, six Toronto weeks, shared athlete ownership, idempotency, stale revision conflict and outsider denial passed',
   );
-  await ok(manager, 'post_direct_message', {
-    p_league_id: budget,
-    p_recipient_id: users[1].id,
-    p_body: 'Disposable January release verification message',
-    p_idempotency_key: newCommandKey(),
-  });
-  const conversation = await ok(
-    other,
-    'get_direct_conversation',
-    { p_league_id: budget, p_other_id: users[0].id },
-    true,
+  assert.equal(
+    (
+      await call(manager, 'post_direct_message', {
+        p_league_id: budget,
+        p_recipient_id: users[1].id,
+        p_body: 'Unavailable',
+        p_idempotency_key: newCommandKey(),
+      })
+    ).status,
+    403,
   );
-  assert.equal(conversation.messages[0].body, 'Disposable January release verification message');
-  report.checks.push('Hosted private member messaging and category preferences passed');
+  report.checks.push(
+    'Official competition chat is unavailable; category preferences remain supported',
+  );
   const select = await create('brock_select');
   const selectData = await ok(manager, 'get_january_league', { p_league_id: select }, true);
-  assert.equal(selectData.periods.length, 4);
+  assert.equal(selectData.periods.length, 6);
   const groups = [
     ['VB_HT', 'volleyball', ['HT']],
     ['VB_LS', 'volleyball', ['L', 'S']],
@@ -250,7 +249,7 @@ try {
     200,
   );
   report.checks.push(
-    'Complete ten-player Select save, four Toronto weeks, lowest-projection FLEX and duplicate-athlete rejection passed',
+    'Complete ten-player Select save, six Toronto weeks, lowest-projection FLEX and duplicate-athlete rejection passed',
   );
   const page = await manager.newPage();
   page.on('pageerror', (error) => report.runtimeErrors.push(error.message));
@@ -268,7 +267,7 @@ try {
   await mkdir('test-results/january-hosted', { recursive: true });
   await page.screenshot({ path: 'test-results/january-hosted/select-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${origin}/league/${budget}?tab=standings`, { waitUntil: 'networkidle' });
+  await page.goto(`${origin}/league/${budget}?tab=leaderboard`, { waitUntil: 'networkidle' });
   await expect(page.getByText('Release shared team', { exact: true })).toBeVisible();
   const mobileAccessibility = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa'])
@@ -283,22 +282,26 @@ try {
   );
 } finally {
   const failures = [];
-  for (const league of leagues.reverse()) {
-    try {
-      const workspace = await ok(
-        contexts[0],
-        'get_league_workspace',
-        { p_league_id: league.id },
-        true,
-      );
-      await ok(contexts[0], 'delete_league', {
-        p_league_id: league.id,
-        p_confirmation_name: league.name,
-        p_expected_version: workspace.league.state_version,
-        p_idempotency_key: newCommandKey(),
-      });
-    } catch {
-      failures.push(`league:${league.id}`);
+  // - Remove only disposable entries and memberships while preserving the shared competitions
+  for (const user of users) {
+    for (const table of ['fantasy_teams', 'league_members']) {
+      if (!competitionIds.size) continue;
+      const ownerColumn = table === 'fantasy_teams' ? 'owner_id' : 'user_id';
+      try {
+        const filter = new URLSearchParams({
+          [ownerColumn]: `eq.${user.id}`,
+          league_id: `in.(${[...competitionIds].join(',')})`,
+        });
+        const response = await fetch(`${backend}/rest/v1/${table}?${filter}`, {
+          method: 'DELETE',
+          headers: { apikey: key, authorization: `Bearer ${key}` },
+          signal: AbortSignal.timeout(15000),
+          redirect: 'error',
+        });
+        assert.ok(response.ok);
+      } catch {
+        failures.push(`${table}:${user.id}`);
+      }
     }
   }
   for (const user of users) {

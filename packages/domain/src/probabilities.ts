@@ -31,7 +31,10 @@ export interface ProbabilityResult {
   model: string;
   simulations: number;
   playoff: Record<string, number>;
-  matchups: Record<string, { home: number; homeProjection: number; awayProjection: number }>;
+  matchups: Record<
+    string,
+    { home: number | null; homeProjection: number | null; awayProjection: number | null }
+  >;
 }
 
 // - Seed identical published inputs deterministically so refreshed estimates do not jitter
@@ -79,6 +82,46 @@ export function simulateLeagueProbabilities(
         athlete.samples.reduce((sum, n) => sum + n, 0) / Math.max(athlete.samples.length, 1),
     })),
   }));
+  const teamIndex = new Map(prepared.map((team, index) => [team.id, index]));
+  if (input.matchups.some((m) => !teamIndex.has(m.homeTeamId) || !teamIndex.has(m.awayTeamId)))
+    return { ...result, reason: 'Matchup participants are unavailable' };
+  const expected = new Map<string, (number | null)[]>();
+  for (const period of periods)
+    expected.set(
+      period,
+      prepared.map((team) => {
+        if (
+          !team.athletes.length ||
+          team.athletes.some(
+            (a) => (a.remaining[period] ?? 0) > 0 && (a.mean == null || !Number.isFinite(a.mean)),
+          )
+        )
+          return null;
+        return (
+          (team.actual[period] ?? 0) +
+          team.athletes.reduce((sum, a) => sum + (a.mean ?? 0) * (a.remaining[period] ?? 0), 0)
+        );
+      }),
+    );
+  for (const matchup of input.matchups)
+    result.matchups[matchup.id] = {
+      home:
+        matchup.status === 'final'
+          ? matchup.homePoints === matchup.awayPoints
+            ? 0.5
+            : matchup.homePoints > matchup.awayPoints
+              ? 1
+              : 0
+          : null,
+      homeProjection:
+        matchup.status === 'final'
+          ? matchup.homePoints
+          : expected.get(String(matchup.period))![teamIndex.get(matchup.homeTeamId)!]!,
+      awayProjection:
+        matchup.status === 'final'
+          ? matchup.awayPoints
+          : expected.get(String(matchup.period))![teamIndex.get(matchup.awayTeamId)!]!,
+    };
   if (
     prepared.some(
       (team) =>
@@ -99,31 +142,7 @@ export function simulateLeagueProbabilities(
       reason:
         'At least five verified games and published projections are required for every remaining starter',
     };
-  const teamIndex = new Map(prepared.map((team, index) => [team.id, index]));
-  if (input.matchups.some((m) => !teamIndex.has(m.homeTeamId) || !teamIndex.has(m.awayTeamId)))
-    return { ...result, reason: 'Matchup participants are unavailable' };
-  const expected = new Map<string, number[]>();
-  for (const period of periods)
-    expected.set(
-      period,
-      prepared.map(
-        (team) =>
-          (team.actual[period] ?? 0) +
-          team.athletes.reduce((sum, a) => sum + (a.mean ?? 0) * (a.remaining[period] ?? 0), 0),
-      ),
-    );
-  for (const matchup of input.matchups)
-    result.matchups[matchup.id] = {
-      home: 0,
-      homeProjection:
-        matchup.status === 'final'
-          ? matchup.homePoints
-          : expected.get(String(matchup.period))![teamIndex.get(matchup.homeTeamId)!]!,
-      awayProjection:
-        matchup.status === 'final'
-          ? matchup.awayPoints
-          : expected.get(String(matchup.period))![teamIndex.get(matchup.awayTeamId)!]!,
-    };
+  for (const matchup of input.matchups) result.matchups[matchup.id]!.home = 0;
   const random = randomFor(JSON.stringify(input));
   const playoff = new Array<number>(prepared.length).fill(0);
   for (let run = 0; run < simulations; run++) {
@@ -164,7 +183,7 @@ export function simulateLeagueProbabilities(
           ? matchup.awayPoints
           : scores.get(String(matchup.period))![away]!;
       const homeWin = homePoints === awayPoints ? 0.5 : homePoints > awayPoints ? 1 : 0;
-      result.matchups[matchup.id]!.home += homeWin;
+      result.matchups[matchup.id]!.home! += homeWin;
       if (matchup.stage !== 'regular') continue;
       records[home]!.played++;
       records[away]!.played++;
@@ -198,7 +217,7 @@ export function simulateLeagueProbabilities(
     for (const record of records.slice(0, 4)) playoff[record.index]!++;
   }
   for (const [id, matchup] of Object.entries(result.matchups))
-    result.matchups[id] = { ...matchup, home: matchup.home / simulations };
+    result.matchups[id] = { ...matchup, home: matchup.home! / simulations };
   prepared.forEach((team, index) => {
     result.playoff[team.id] = playoff[index]! / simulations;
   });

@@ -1,6 +1,37 @@
 # January update completion and release report
 
-Reviewed December 20, 2026, Toronto time · Branch: `beta`
+Owner revision implementation reviewed December 29, 2026, Toronto time · Branch: `beta`
+
+## December 29 owner revisions
+
+The current working tree implements Tarik's requested revisions. These changes and migration `20261229010000_public_january_competitions.sql` have not been applied to the hosted beta in this pass. The December 20 deployment and evidence below describe the previous release.
+
+- One uncapped official competition per season and format, entered from separate Budget/Select dashboard tabs, with no private January creation or late entry
+- Both formats score January 8–February 20, with January 8–16 as the first week and five Sunday–Saturday weeks afterward
+- Individual varsity program checkboxes; January Roster/Leaderboard/Players/League tabs; cumulative points, personal position and Top 5 dashboard summaries
+- Fifteen-percent Select captain bonus under version 2, retained legacy scoring, complete roster saves and explicit conflict recovery
+- Shared player list presentation, persistent acquisition/trade controls, matchup projections/probabilities, records/standings, personal schedules, activity-kind filters and championship/consolation displays
+- Incremental score totals, paginated leaderboards, compact membership reads, private entrant rosters and team/week save locks
+
+Local verification includes two thousand entrants per format, rollover across all six periods, fifty concurrent HTTP joins and saves, legacy preservation, correction replay, registration closure and privacy checks. Sanitized results are recorded in [owner revision verification](evidence/january/owner-revision-verification.json).
+
+## Owner revision verification — local
+
+| Check                            | Result                                                                                                                                                                                                                 |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database                         | 1,420 assertions in 38 files passed; zero error-level function lint findings                                                                                                                                           |
+| Domain and helpers               | 64 domain tests, 95.39% line coverage, and 134 helper/import tests passed                                                                                                                                              |
+| Real local HTTP                  | Complete Budget/Select saves, safe retries, stale revisions, 50 concurrent joins and saves, bounded leaderboard, membership privacy and chat denial passed                                                             |
+| Scale                            | 2,000 entrants per format; 12,000 locked Budget snapshots across six periods; 50-row leaderboard pages                                                                                                                 |
+| January browsers                 | All 24 theme/viewport cases passed across Chromium, Firefox and WebKit; no runtime errors or Axe violations                                                                                                            |
+| Historical varsity browser suite | Ported to current workspace and transaction controls; 20 checks across both themes passed, including lineup recovery, participation, invitations, rankings, historical scoring, responsive schedules and accessibility |
+| Signup                           | Eight theme/viewport combinations passed, including three independently selected nonadjacent programs                                                                                                                  |
+| Exports and bundle               | Web, Android and iOS exports passed; web bundle 677 KiB gzip across 53 chunks                                                                                                                                          |
+| Repository                       | Formatting, lint, types, SQL syntax, cleanup graph, browser/server boundary and Git whitespace passed                                                                                                                  |
+
+Browser fixtures validate interface behavior; HTTP and SQL suites independently validate real local authorization, persistence, scoring and concurrency. These results do not establish hosted acceptance or physical-device acceptance. WebKit also verified that editing starts after roster initialization and that canceled navigation reads do not surface as unhandled fetch failures.
+
+## Previous hosted release — December 20, 2026
 
 The January update is deployed at **https://beta.brockfantasy.ca** using the
 authorized live Supabase backend. January creation is enabled. Production at
@@ -124,21 +155,19 @@ hosted accounts remain distinct from actual client acceptance.
 
 ## Remaining work
 
-| Item                             | What remains and why                                                                                                                                                    |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Client and owner acceptance      | Review the design with client accounts and complete an owner/admin MFA walkthrough; hosted automation exercised disposable manager accounts                             |
-| Physical devices                 | Check touch, keyboard, zoom and Safari on actual devices; browser engines and mobile exports do not establish device acceptance                                         |
-| One source projection            | Ava Cruikshank's supplied projection has zero games and zero points; her weekly forecast remains unavailable and is not replaced with an invented captain value         |
-| OUA destination availability     | Recheck 69 provider-limited pages through ordinary browsing or an approved OUA API once the rate limit clears; no missing URL mapping remains                           |
-| Historical browser fixtures      | `test:varsity:browser` still targets replaced Overview and transaction controls; its remaining unique assertions need porting and it is not certified for this redesign |
-| Cleanup schedule activation      | Your PR must put the workflow on the default branch, and GitHub Actions must be allowed to create PRs; it never auto-merges or approves them                            |
-| Production and field performance | Your PR/merge and final promotion remain outstanding by instruction; measure real LCP, INP and CLS after representative traffic exists                                  |
+| Item                             | What remains and why                                                                                                                                            |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client and owner acceptance      | Review the design with client accounts and complete an owner/admin MFA walkthrough; hosted automation exercised disposable manager accounts                     |
+| Physical devices                 | Check touch, keyboard, zoom and Safari on actual devices; browser engines and mobile exports do not establish device acceptance                                 |
+| One source projection            | Ava Cruikshank's supplied projection has zero games and zero points; her weekly forecast remains unavailable and is not replaced with an invented captain value |
+| OUA destination availability     | Recheck 69 provider-limited pages through ordinary browsing or an approved OUA API once the rate limit clears; no missing URL mapping remains                   |
+| Owner revision beta rollout      | Apply `20261229010000_public_january_competitions.sql`, deploy the reviewed beta UI and complete hosted acceptance; current revision evidence is local          |
+| Cleanup schedule activation      | Your PR must put the workflow on the default branch, and GitHub Actions must be allowed to create PRs; it never auto-merges or approves them                    |
+| Production and field performance | Your PR/merge and final promotion remain outstanding by instruction; measure real LCP, INP and CLS after representative traffic exists                          |
 
 ## Client-facing remaining timeline
 
-Allow **2–3 working days for client/owner review, physical-device acceptance and
-historical fixture maintenance**, plus **half to one working day for production
+Allow **2–3 working days for client/owner review and physical-device acceptance**, plus **half to one working day for production
 release after your PR is merged**. Monitor the release for another 24–48 hours.
-This excludes new revisions and client response delays. Budget starts January 3,
-2027; Select starts January 17, 2027. The original 40–50 working-day estimate is a
+This excludes new revisions and client response delays. The revised official competitions start January 8, 2027 and finish February 20, 2027. The original 40–50 working-day estimate is a
 historical baseline, not the remaining development estimate.

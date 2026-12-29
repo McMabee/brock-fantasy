@@ -42,13 +42,26 @@ async function cookieAuthenticatedRead(
       ? {}
       : { body: await request.text() }),
   };
-  let response = await fetch(`/api/data/supabase?path=${encodeURIComponent(path)}`, options);
-  if (response.status === 401) {
-    const renewal = await refreshWebSession();
-    if (!renewal.error)
-      response = await fetch(`/api/data/supabase?path=${encodeURIComponent(path)}`, options);
+  try {
+    let response = await fetch(`/api/data/supabase?path=${encodeURIComponent(path)}`, options);
+    if (response.status === 401) {
+      const renewal = await refreshWebSession();
+      if (!renewal.error)
+        response = await fetch(`/api/data/supabase?path=${encodeURIComponent(path)}`, options);
+    }
+    return response;
+  } catch (error) {
+    // - Consume expected cancellation before a discarded document can report an unhandled fetch
+    if (request.signal.aborted)
+      return new Response(
+        JSON.stringify({ message: 'Request canceled', code: 'request_canceled' }),
+        {
+          status: 499,
+          headers: { 'content-type': 'application/json' },
+        },
+      );
+    throw error;
   }
-  return response;
 }
 
 export const supabase: SupabaseClient | null =

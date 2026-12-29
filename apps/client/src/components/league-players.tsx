@@ -1,11 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { formatFantasyPoints } from '@brock-fantasy/domain';
 import { ActionButton, Card, ErrorState, LoadingState, SectionTitle, useUiStyles } from './ui';
-import { AdminSelect } from './admin-ui';
-import { PressableLink } from './pressable-link';
-import { DraftPlayerPhoto } from './player-photo';
-import { AthleteStatus } from './athlete-availability';
+import { AdminSelect, AdminPanel } from './admin-ui';
+import { PlayerListRow } from './player-list-row';
 import { useLeague } from '@/hooks/use-league';
 import { useTransactions, type RosterAsset } from '@/hooks/use-transactions';
 import { usePlayerInsights } from '@/hooks/use-player-insights';
@@ -15,6 +12,7 @@ import { newCommandKey } from '@/lib/command-key';
 import { supabase } from '@/lib/supabase';
 import { useThemeColors } from '@/providers/theme-provider';
 import { programNames } from '@/lib/player-program';
+import { useParticipation } from '@/hooks/use-participation';
 
 const GROUPS = [
   { value: 'all', label: 'All position groups' },
@@ -45,6 +43,8 @@ export function LeaguePlayers({
   const ui = useUiStyles(),
     colors = useThemeColors();
   const { readScope } = useSession();
+  const participation = useParticipation();
+  const excludedPrograms = new Set<string>(participation.participation?.programs ?? []);
   const league = useLeague(leagueId, undefined, 'players');
   const insights = usePlayerInsights(league.league?.playerPoolId);
   const transactions = useTransactions({
@@ -129,6 +129,9 @@ export function LeaguePlayers({
         player = insights.byId.get(a.id),
         positions = player?.positions ?? [a.position];
       return (
+        !excludedPrograms.has(
+          player?.programCode ?? (typeof a.bio.program === 'string' ? a.bio.program : ''),
+        ) &&
         a.displayName.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()) &&
         (program === 'all' || player?.programCode === program || a.bio.program === program) &&
         (status === 'all' ||
@@ -190,6 +193,7 @@ export function LeaguePlayers({
     }
   };
   const start = (athleteId: string) => {
+    if (!participation.participation) return;
     const owner = assets.get(athleteId);
     setMessage(null);
     setFlow(
@@ -236,7 +240,7 @@ export function LeaguePlayers({
       ))}
     </View>
   );
-  if (league.loading || (transactions.loading && !catalog.size))
+  if (league.loading || participation.loading || (transactions.loading && !catalog.size))
     return <LoadingState label="Loading league players" rows={4} />;
   return (
     <View style={{ gap: 16 }}>
@@ -260,6 +264,9 @@ export function LeaguePlayers({
           />
         ))}
       </View>
+      {participation.error ? (
+        <ErrorState message={participation.error} onRetry={() => void participation.reload()} />
+      ) : null}
       {view === 'players' ? (
         <>
           <TextInput
@@ -339,61 +346,117 @@ export function LeaguePlayers({
                 owner = assets.get(a.id),
                 values = metrics(a.id);
               return (
-                <View
+                <PlayerListRow
                   key={a.id}
-                  style={{
-                    flexDirection: 'row',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    gap: 12,
-                    paddingVertical: 8,
-                    borderTopWidth: 1,
-                    borderTopColor: colors.border,
-                  }}
+                  id={a.id}
+                  name={a.displayName}
+                  bio={a.bio}
+                  leagueId={leagueId}
+                  detail={`${(player?.positions ?? [a.position]).join('/')} · ${owner ? teamNames.get(owner.fantasyTeamId) : 'Free Agent'}`}
+                  points={values.points}
+                  projection={values.projection}
+                  adp={values.adp}
                 >
-                  <DraftPlayerPhoto player={{ displayName: a.displayName, bio: a.bio }} size={32} />
-                  <View style={{ flex: 1, minWidth: 130 }}>
-                    <PressableLink
-                      href={{ pathname: '/players/[id]', params: { id: a.id, leagueId } }}
-                      style={{ minHeight: 26, justifyContent: 'center' }}
-                    >
-                      <Text style={ui.label}>{a.displayName}</Text>
-                    </PressableLink>
-                    <Text style={[ui.body, { fontSize: 11, lineHeight: 16 }]}>
-                      {(player?.positions ?? [a.position]).join('/')} ·{' '}
-                      {owner ? teamNames.get(owner.fantasyTeamId) : 'Free Agent'}
-                    </Text>
-                    <AthleteStatus athleteId={a.id} />
-                  </View>
-                  <Text style={[ui.label, { width: 65, textAlign: 'right' }]}>
-                    {values.points == null ? '—' : formatFantasyPoints(values.points)}
-                  </Text>
-                  <Text style={[ui.label, { width: 65, textAlign: 'right' }]}>
-                    {values.projection == null ? '—' : formatFantasyPoints(values.projection)}
-                  </Text>
-                  <Text style={[ui.body, { width: 45, textAlign: 'right' }]}>
-                    {values.adp?.toFixed(1) ?? '—'}
-                  </Text>
                   {owner?.fantasyTeamId !== league.myTeamId ? (
                     <ActionButton
                       label={owner ? 'Trade' : 'Select'}
                       variant="secondary"
                       disabled={
-                        owner
+                        !participation.participation ||
+                        (owner
                           ? !transactions.tradesEnabled
-                          : !transactions.freeAgentsEnabled && !transactions.waiversEnabled
+                          : !transactions.freeAgentsEnabled && !transactions.waiversEnabled)
                       }
                       onPress={() => start(a.id)}
                     />
                   ) : null}
-                </View>
+                </PlayerListRow>
               );
             })}
           </Card>
         </>
       ) : null}
       {flow ? (
-        <Card accent style={{ gap: 14 }}>
+        <AdminPanel
+          title={flow.kind === 'trade' ? 'Trade proposal' : 'Add player'}
+          open
+          onClose={() => {
+            if (!busy) setFlow(null);
+          }}
+          footer={
+            <View style={{ gap: 10 }}>
+              {flow.step === 1 && flow.kind === 'trade' ? (
+                <ActionButton
+                  label="Continue to your roster"
+                  disabled={!flow.requested.length}
+                  onPress={() => setFlow({ ...flow, step: 2 })}
+                />
+              ) : null}
+              {flow.step === 2 ? (
+                flow.kind === 'trade' ? (
+                  <ActionButton
+                    label="Review trade"
+                    disabled={!flow.offered.length}
+                    onPress={() => setFlow({ ...flow, step: 3 })}
+                  />
+                ) : (
+                  <ActionButton
+                    label="Review pickup"
+                    disabled={mine.length >= 10 && !flow.outgoing}
+                    onPress={() => setFlow({ ...flow, step: 3 })}
+                  />
+                )
+              ) : null}
+              {flow.step === 3 ? (
+                flow.kind === 'trade' ? (
+                  <ActionButton
+                    label="Confirm trade request"
+                    loading={busy}
+                    disabled={busy}
+                    onPress={() =>
+                      void invoke('propose_trade', {
+                        p_proposing_team_id: league.myTeamId,
+                        p_receiving_team_id: flow.teamId,
+                        p_offered_athlete_ids: flow.offered,
+                        p_requested_athlete_ids: flow.requested,
+                        p_expires_at: flow.expiresAt,
+                      })
+                    }
+                  />
+                ) : (
+                  <ActionButton
+                    label={flow.waiver ? 'Confirm waiver request' : 'Confirm pickup'}
+                    loading={busy}
+                    disabled={busy}
+                    onPress={() =>
+                      void invoke(flow.waiver ? 'request_waiver' : 'add_free_agent', {
+                        p_fantasy_team_id: league.myTeamId,
+                        p_athlete_in_id: flow.incoming,
+                        p_athlete_out_id: flow.outgoing || null,
+                      })
+                    }
+                  />
+                )
+              ) : null}
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {flow.step > 1 ? (
+                  <ActionButton
+                    label="Back"
+                    variant="secondary"
+                    disabled={busy}
+                    onPress={() => setFlow({ ...flow, step: flow.step - 1 })}
+                  />
+                ) : null}
+                <ActionButton
+                  label="Cancel request"
+                  variant="ghost"
+                  disabled={busy}
+                  onPress={() => setFlow(null)}
+                />
+              </View>
+            </View>
+          }
+        >
           <SectionTitle
             title={`${flow.kind === 'trade' ? 'Trade proposal' : 'Free agent pickup'} · Step ${flow.step} of 3`}
           />
@@ -403,7 +466,14 @@ export function LeaguePlayers({
                 Choose the athletes you want from {teamNames.get(flow.teamId)}
               </Text>
               {choices(
-                transactions.rosterAssets.filter((a) => a.fantasyTeamId === flow.teamId),
+                transactions.rosterAssets.filter(
+                  (a) =>
+                    a.fantasyTeamId === flow.teamId &&
+                    !excludedPrograms.has(
+                      insights.byId.get(a.id)?.programCode ??
+                        (typeof a.bio.program === 'string' ? a.bio.program : ''),
+                    ),
+                ),
                 flow.requested,
                 (id) =>
                   setFlow((current) =>
@@ -412,11 +482,6 @@ export function LeaguePlayers({
                       : current,
                   ),
               )}
-              <ActionButton
-                label="Continue to your roster"
-                disabled={!flow.requested.length}
-                onPress={() => setFlow({ ...flow, step: 2 })}
-              />
             </>
           ) : null}
           {flow.step === 2 ? (
@@ -430,11 +495,6 @@ export function LeaguePlayers({
                       : current,
                   ),
                 )}
-                <ActionButton
-                  label="Review trade"
-                  disabled={!flow.offered.length}
-                  onPress={() => setFlow({ ...flow, step: 3 })}
-                />
               </>
             ) : (
               <>
@@ -469,11 +529,6 @@ export function LeaguePlayers({
                   ]}
                   onChange={(value) => setFlow({ ...flow, waiver: value === 'waiver' })}
                 />
-                <ActionButton
-                  label="Review pickup"
-                  disabled={mine.length >= 10 && !flow.outgoing}
-                  onPress={() => setFlow({ ...flow, step: 3 })}
-                />
               </>
             )
           ) : null}
@@ -501,20 +556,6 @@ export function LeaguePlayers({
                     {teamNames.get(flow.teamId)} receives your offered athletes and retains their
                     other selections. Both rosters are checked again before execution.
                   </Text>
-                  <ActionButton
-                    label="Confirm trade request"
-                    loading={busy}
-                    disabled={busy}
-                    onPress={() =>
-                      void invoke('propose_trade', {
-                        p_proposing_team_id: league.myTeamId,
-                        p_receiving_team_id: flow.teamId,
-                        p_offered_athlete_ids: flow.offered,
-                        p_requested_athlete_ids: flow.requested,
-                        p_expires_at: flow.expiresAt,
-                      })
-                    }
-                  />
                 </>
               ) : (
                 <>
@@ -527,39 +568,11 @@ export function LeaguePlayers({
                       ? 'The claim does not change your roster until it succeeds.'
                       : 'This pickup applies immediately if the athlete is available and your roster remains legal.'}
                   </Text>
-                  <ActionButton
-                    label={flow.waiver ? 'Confirm waiver request' : 'Confirm pickup'}
-                    loading={busy}
-                    disabled={busy}
-                    onPress={() =>
-                      void invoke(flow.waiver ? 'request_waiver' : 'add_free_agent', {
-                        p_fantasy_team_id: league.myTeamId,
-                        p_athlete_in_id: flow.incoming,
-                        p_athlete_out_id: flow.outgoing || null,
-                      })
-                    }
-                  />
                 </>
               )}
             </>
           ) : null}
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {flow.step > 1 ? (
-              <ActionButton
-                label="Back"
-                variant="secondary"
-                disabled={busy}
-                onPress={() => setFlow({ ...flow, step: flow.step - 1 })}
-              />
-            ) : null}
-            <ActionButton
-              label="Cancel request"
-              variant="ghost"
-              disabled={busy}
-              onPress={() => setFlow(null)}
-            />
-          </View>
-        </Card>
+        </AdminPanel>
       ) : null}
       {view === 'claims' ? (
         <Card>

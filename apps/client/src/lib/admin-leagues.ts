@@ -43,7 +43,7 @@ export interface AdminLeagueRow {
   status: LeagueStatus;
   created_at: string;
   commissioner: string;
-  max_members: number;
+  max_members: number | null;
   member_count: number;
   season_label: string;
 }

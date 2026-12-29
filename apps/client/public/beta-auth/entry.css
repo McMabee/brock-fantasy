@@ -335,6 +335,14 @@ body > main {
 .participation .check {
   margin-block: 10px;
 }
+.program-checkboxes {
+  display: grid;
+  gap: 4px;
+}
+.program-checkboxes .check {
+  min-height: 44px;
+  margin: 0;
+}
 [hidden] {
   display: none !important;
 }

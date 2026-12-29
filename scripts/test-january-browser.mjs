@@ -138,7 +138,10 @@ try {
         saved = null,
         commands = [],
         requests = [],
-        messages = [];
+        messages = [],
+        publicJoined = false,
+        forecastAvailable = false,
+        saveConflict = false;
       const preferences = Object.fromEntries(
         ['trades', 'waivers', 'matchups', 'drafts', 'games', 'athletes', 'messages', 'rosters'].map(
           (c) => [c, 'daily'],
@@ -162,15 +165,29 @@ try {
         if (url.pathname === '/api/auth/csrf') return reply({});
         if (url.pathname.includes('/forecast'))
           return reply({
-            available: false,
-            reason: 'At least five verified games are needed',
-            matchups: {},
-            playoff: {},
+            available: forecastAvailable,
+            reason: forecastAvailable ? null : 'At least five verified games are needed',
+            matchups: forecastAvailable
+              ? { [id(80)]: { home: 0.5, homeProjection: 150, awayProjection: 145 } }
+              : {},
+            playoff: forecastAvailable
+              ? Object.fromEntries(teams.map((team) => [team.id, 0.75]))
+              : {},
           });
         if (url.pathname.startsWith('/api/command/')) {
           const name = url.pathname.split('/').at(-1),
             args = route.request().postDataJSON();
           commands.push({ name, args });
+          if (name === 'join_january_competition') {
+            publicJoined = true;
+            return reply({ league_id: id(2) });
+          }
+          if (name === 'save_january_roster' && saveConflict)
+            return route.fulfill({
+              status: 409,
+              contentType: 'application/json',
+              body: JSON.stringify({ error: 'Your roster changed; reload before saving' }),
+            });
           if (name === 'save_january_roster')
             saved = {
               id: id(50),
@@ -227,11 +244,33 @@ try {
               periodId: args.p_period_id ?? periods[0].id,
               myTeamId: id(10),
               periods,
-              catalog: players,
+              catalog: [
+                ...players,
+                { ...players[0], id: id(999), name: 'Unavailable teammate', eligible: false },
+              ],
+              ruleVersion: 'brock-january-2027.2',
               roster: saved,
               carryover: null,
               standings: teams.map((t, i) => ({ ...t, points: 120 - i * 10, week_points: 20 - i })),
             });
+          if (resource === 'get_january_leaderboard') {
+            const items = teams.map((t, i) => ({
+              id: t.id,
+              name: t.name,
+              points: 120 - i * 10,
+              week_points: 20 - i,
+              rank: i + 1,
+            }));
+            return reply({
+              periodId: periods[0].id,
+              page: args.p_page ?? 0,
+              total: 2000,
+              hasMore: !args.p_page,
+              items,
+              topFive: items,
+              mine: items[0],
+            });
+          }
           if (resource === 'get_direct_conversation')
             return reply({ members: [{ id: id(2), name: 'Manager Two', unread: 1 }], messages });
           if (resource === 'get_notification_snapshot')
@@ -248,7 +287,17 @@ try {
                 [4, 6, 8, 10].map((n) => [n, { eligible: true, available: true, canCreate: true }]),
               ),
             });
-          if (resource === 'get_january_context') return reply({ enabled: true, poolId: pool });
+          if (resource === 'get_january_context')
+            return reply({
+              enabled: true,
+              poolId: pool,
+              competitions: ['brock_budget', 'brock_select'].map((mode) => ({
+                mode,
+                leagueId: id(2),
+                teamId: publicJoined ? id(10) : null,
+                registrationOpen: true,
+              })),
+            });
           if (resource === 'scoring_rulesets')
             return reply({
               transaction_config: {
@@ -378,7 +427,43 @@ try {
             resource === 'get_player_period_metrics' ||
             resource === 'get_dashboard_scores'
           )
-            return reply(resource === 'get_dashboard_scores' ? [] : {});
+            return reply(
+              resource === 'get_dashboard_scores'
+                ? [
+                    {
+                      leagueId: id(2),
+                      matchupId: mode === 'classic' ? id(80) : null,
+                      period: 1,
+                      home: 'North Court',
+                      away: 'South Court',
+                      homePoints: 128,
+                      awayPoints: 112,
+                      status: 'active',
+                      record: mode === 'classic' ? { rank: 2, wins: 3, losses: 1, ties: 0 } : null,
+                      january:
+                        mode !== 'classic'
+                          ? {
+                              total: 2000,
+                              mine: {
+                                id: id(10),
+                                name: 'North Court',
+                                points: 550.5,
+                                week_points: 80,
+                                rank: 16,
+                              },
+                              topFive: teams.map((team, i) => ({
+                                id: team.id,
+                                name: team.name,
+                                points: 600 - i,
+                                week_points: 20,
+                                rank: i + 1,
+                              })),
+                            }
+                          : null,
+                    },
+                  ]
+                : {},
+            );
           return reply([]);
         }
         return reply({});
@@ -396,6 +481,9 @@ try {
       );
       await go(`${origin}/league/${id(2)}`);
       await expect(page.getByText('Brock Budget · Week 1', { exact: true })).toBeVisible();
+      await expect(page.getByRole('tab', { name: 'Chat', exact: true })).toHaveCount(0);
+      await expect(page.getByRole('tab', { name: 'Scores', exact: true })).toHaveCount(0);
+      await expect(page.getByRole('tab', { name: 'Leaderboard', exact: true })).toBeVisible();
       assert.equal(
         requests.filter((r) => r === 'get_league_workspace').length,
         1,
@@ -409,18 +497,26 @@ try {
         page.getByText('Roster saved for the selected week.', { exact: false }),
       ).toBeVisible();
       assert.equal(commands.find((c) => c.name === 'save_january_roster').args.p_entries.length, 1);
+      await page.getByRole('tab', { name: 'Players', exact: true }).click();
+      await expect(page.getByRole('textbox', { name: 'Search January players' })).toBeVisible();
+      await page.getByRole('textbox', { name: 'Search January players' }).fill(players[0].name);
+      await expect(page.getByRole('button', { name: 'Remove', exact: true })).toBeVisible();
+      await page.getByRole('tab', { name: 'Roster', exact: true }).click();
+      await expect(page.getByRole('combobox').first()).toHaveValue(players[0].id);
+      await page.getByRole('tab', { name: 'Leaderboard', exact: true }).click();
+      await expect(page.getByText('TOP 5 RANKINGS', { exact: true })).toBeVisible();
+      await expect(page.getByText('2,000 entrants', { exact: false })).toBeVisible();
+      await page.getByRole('button', { name: 'Next page', exact: true }).click();
+      await expect(page.getByText('Page 2', { exact: true })).toBeVisible();
+      await page.getByLabel('Leaderboard week', { exact: true }).selectOption(periods[1].id);
+      await expect(page.getByText('Page 1', { exact: true })).toBeVisible();
+      await page.getByRole('tab', { name: 'Roster', exact: true }).click();
+      await page.getByRole('button', { name: 'Week 1', exact: true }).click();
+
       const shot = `${output}/${theme}-${width}-roster.png`;
       await page.getByRole('tab', { name: 'Roster', exact: true }).scrollIntoViewIfNeeded();
       await page.screenshot({ path: shot, fullPage: true });
       report.screenshots.push(shot);
-      await page.getByRole('tab', { name: 'Chat', exact: true }).click();
-      await page.getByLabel('Conversation', { exact: true }).selectOption(id(2));
-      await page.getByRole('textbox', { name: /message/i }).fill('Meet you at the game');
-      await page.getByRole('button', { name: /^Send/ }).click();
-      await expect(page.getByText('Meet you at the game', { exact: true })).toBeVisible();
-      assert.ok(
-        commands.some((c) => c.name === 'post_direct_message' && c.args.p_recipient_id === id(2)),
-      );
       await page.getByRole('tab', { name: 'League', exact: true }).click();
       await expect(page.getByText('Season timeline', { exact: true })).toBeVisible();
       await expect(page.getByText('Upcoming', { exact: true }).first()).toBeVisible();
@@ -444,8 +540,53 @@ try {
       assert.equal(selectSave.p_entries.length, 10);
       assert.equal(new Set(selectSave.p_entries.map((e) => e.athlete_id)).size, 10);
       assert.equal(selectSave.p_captain_id, players[8].id);
+      if (width === 390) {
+        await page.getByLabel('Team captain · 7th Man').selectOption(players[10].id);
+        saveConflict = true;
+        await page.getByRole('button', { name: 'Save weekly roster', exact: true }).click();
+        await expect(
+          page.getByText('Your roster changed; reload before saving', { exact: true }),
+        ).toBeVisible();
+        await expect(page.getByLabel('Team captain · 7th Man')).toHaveValue(players[10].id);
+        saveConflict = false;
+        await page.getByRole('button', { name: 'Reload saved roster', exact: true }).click();
+        await expect(page.getByLabel('Team captain · 7th Man')).toHaveValue(players[8].id);
+      }
+      mode = 'brock_budget';
+      await go(`${origin}/dashboard`);
+      await page.getByRole('tab', { name: 'Brock Budget', exact: true }).click();
+      await expect(page.getByText('550.5 points · 16th', { exact: true })).toBeVisible();
+      await page.getByLabel('January fantasy team name', { exact: true }).fill('Public entry');
+      await page.getByRole('button', { name: 'Enter Brock Budget', exact: true }).click();
+      await expect(page.getByText('Brock Budget · Week 1', { exact: true })).toBeVisible();
+      assert.ok(
+        commands.some(
+          (command) =>
+            command.name === 'join_january_competition' && command.args.p_mode === 'brock_budget',
+        ),
+      );
       mode = 'classic';
+      forecastAvailable = true;
+      await go(`${origin}/dashboard`);
+      await expect(page.getByText('3–1 · 2nd', { exact: true })).toBeVisible();
+      await expect(page.getByText('50% / 50%', { exact: true })).toBeVisible();
+      await expect(page.getByText('Projected 150.0', { exact: true })).toBeVisible();
+      await go(`${origin}/league/${id(2)}?tab=league`);
+      await expect(page.getByLabel('Schedule team', { exact: true })).toHaveValue(teams[0].id);
+      await page.getByLabel('Schedule team', { exact: true }).selectOption(teams[1].id);
+      await expect(page.getByLabel('Schedule team', { exact: true })).toHaveValue(teams[1].id);
+      await page.getByLabel('Transaction type', { exact: true }).selectOption('trade');
+      await page.getByLabel('Transaction type', { exact: true }).selectOption('add_drop');
       await go(`${origin}/league/${id(2)}?tab=roster`);
+      await page.getByRole('tab', { name: 'Chat', exact: true }).click();
+      await page.getByLabel('Conversation', { exact: true }).selectOption(id(2));
+      await page.getByRole('textbox', { name: /message/i }).fill('Meet you at the game');
+      await page.getByRole('button', { name: /^Send/ }).click();
+      await expect(page.getByText('Meet you at the game', { exact: true })).toBeVisible();
+      assert.ok(
+        commands.some((c) => c.name === 'post_direct_message' && c.args.p_recipient_id === id(2)),
+      );
+      await page.getByRole('tab', { name: 'Roster', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Save lineup', exact: true })).toBeVisible();
       if (width === 1440) {
         await page.getByRole('tab', { name: 'Roster', exact: true }).scrollIntoViewIfNeeded();
@@ -491,6 +632,13 @@ try {
         await expect(choice).toBeChecked();
       }
       await page.getByRole('button', { name: 'Review trade', exact: true }).click();
+      const confirmBox = await page
+        .getByRole('button', { name: 'Confirm trade request', exact: true })
+        .boundingBox();
+      assert.ok(
+        confirmBox && confirmBox.y >= 0 && confirmBox.y + confirmBox.height <= 1000,
+        'Trade confirmation remains visible in the panel footer',
+      );
       await page.getByRole('button', { name: 'Confirm trade request', exact: true }).click();
       await expect(page.getByText('Your request was confirmed', { exact: true })).toBeVisible();
       const trade = commands.find((c) => c.name === 'propose_trade');
@@ -518,8 +666,10 @@ try {
       await expect(programs).toBeHidden();
       await varsity.check();
       await expect(programs).toBeVisible();
-      await programs.selectOption('mens_hockey');
-      await expect(programs).toHaveValues(['mens_hockey']);
+      await page.locator('input[name="varsityPrograms"][value="mens_hockey"]').check();
+      await expect(
+        page.locator('input[name="varsityPrograms"][value="mens_hockey"]'),
+      ).toBeChecked();
       await varsity.uncheck();
       await expect(programs).toBeHidden();
       await expect(
@@ -552,7 +702,7 @@ try {
         ),
       );
       report.checks.push(
-        `${theme}-${width}: Budget saves, unique selections, Select captain guard, DM sends, timeline, player market, consolation, preferences, accessibility and responsive layout`,
+        `${theme}-${width}: public entry, dashboard totals and estimates, paged leaderboard, Budget and Select saves, conflict recovery, personal schedule, transaction filters, persistent trade confirmation, classic messaging, accessibility and responsive layout`,
       );
       await page.waitForLoadState('networkidle');
       phase = 'closing';

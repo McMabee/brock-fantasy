@@ -154,7 +154,10 @@ export default function AdminLeagueDirectory() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
               <LeagueFact label="Season" value={league.season_label} />
               <LeagueFact label="Commissioner" value={league.commissioner} />
-              <LeagueFact label="Members" value={`${league.member_count}/${league.max_members}`} />
+              <LeagueFact
+                label="Members"
+                value={`${league.member_count}${league.max_members == null ? ' · Open entry' : `/${league.max_members}`}`}
+              />
               <LeagueFact label="Created" value={adminDate(league.created_at)} />
             </View>
             <ActionButton

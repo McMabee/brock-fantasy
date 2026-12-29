@@ -16,6 +16,7 @@ import { LeagueSettings } from '@/components/league-settings';
 import { LeagueActivity } from '@/components/league-activity';
 import { LeagueChat } from '@/components/league-chat';
 import { JanuaryLeague } from '@/components/january-league';
+import { LeagueSchedule } from '@/components/league-schedule';
 import { LeagueRoster } from '@/components/league-roster';
 import { PlayoffBracket } from '@/components/playoff-bracket';
 import { useLeague, LeagueDataContext } from '@/hooks/use-league';
@@ -28,13 +29,16 @@ const Lineup = lazy(() => import('../lineup-multisport/[leagueId]'));
 const Players = lazy(() => import('../transactions/[leagueId]'));
 const Matchup = lazy(() => import('../matchups/[leagueId]'));
 const TABS = ['roster', 'matchup', 'players', 'standings', 'chat', 'league'] as const;
-type Tab = (typeof TABS)[number];
+const JANUARY_TABS = ['roster', 'leaderboard', 'players', 'league'] as const;
+type Tab = (typeof TABS)[number] | 'leaderboard';
 const tabFor = (value?: string): Tab =>
   value === 'overview'
     ? 'matchup'
-    : value === 'settings'
-      ? 'league'
-      : (TABS.find((tab) => tab === value) ?? 'roster');
+    : value === 'leaderboard'
+      ? 'leaderboard'
+      : value === 'settings'
+        ? 'league'
+        : (TABS.find((tab) => tab === value) ?? 'roster');
 
 export default function LeagueScreen() {
   useRequireUser();
@@ -63,6 +67,16 @@ export default function LeagueScreen() {
     league?.leagueMode === 'brock_budget' || league?.leagueMode === 'brock_select'
       ? league.leagueMode
       : null;
+  useEffect(() => {
+    if (january && ['matchup', 'standings', 'chat'].includes(tab)) {
+      const replacement = tab === 'chat' ? 'roster' : 'leaderboard';
+      setTab(replacement);
+      router.setParams({ tab: replacement });
+    } else if (!january && league && tab === 'leaderboard') {
+      setTab('standings');
+      router.setParams({ tab: 'standings' });
+    }
+  }, [january, league, router, tab]);
   const choose = (value: Tab) => {
     setTab(value);
     router.setParams({ tab: value });
@@ -98,10 +112,11 @@ export default function LeagueScreen() {
             }}
           >
             <Text style={[ui.body, { flex: 1 }]}>
-              {teams.length}/{league.maxMembers} managers ·{' '}
+              {league.memberCount ?? teams.length}
+              {league.maxMembers == null ? '' : `/${league.maxMembers}`} managers ·{' '}
               {january ? 'Shared selections · Weekly locks' : 'Head-to-head'} · {league.status}
             </Text>
-            {league.status === 'setup' ? (
+            {league.status === 'setup' && !league.officialJanuary ? (
               <>
                 <Text selectable style={ui.label}>
                   {league.inviteCode}
@@ -135,7 +150,7 @@ export default function LeagueScreen() {
               marginBottom: 20,
             }}
           >
-            {TABS.map((value) => (
+            {(january ? JANUARY_TABS : TABS).map((value) => (
               <View
                 key={value}
                 style={{
@@ -167,146 +182,117 @@ export default function LeagueScreen() {
           <Suspense fallback={<LoadingState label={`Opening ${tab}`} rows={3} />}>
             <LeagueDataContext.Provider value={data}>
               <WorkspacePanel>
-                {tab === 'roster' ? (
-                  january ? (
-                    <JanuaryLeague leagueId={id} mode={january} />
-                  ) : (
-                    <View style={{ gap: 16 }}>
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                        {teams.map((team) => (
-                          <ActionButton
-                            key={team.id}
-                            label={team.name}
-                            variant={
-                              (viewedTeamId ?? data.myTeamId) === team.id ? 'primary' : 'secondary'
-                            }
-                            onPress={() => setViewedTeamId(team.id)}
-                          />
-                        ))}
-                      </View>
-                      {(!viewedTeamId || viewedTeamId === data.myTeamId) &&
-                      league.playerPoolId &&
-                      data.draftStatus === 'complete' ? (
-                        <Lineup />
-                      ) : (
-                        <LeagueRoster
-                          entries={data.roster}
-                          poolId={league.playerPoolId}
-                          editable={!viewedTeamId || viewedTeamId === data.myTeamId}
-                          leagueId={id}
-                          betaLeague={Boolean(league.playerPoolId)}
-                          varsity={league.rosterFormat === 'varsity'}
-                          teamName={
-                            teamNames.get(viewedTeamId ?? data.myTeamId ?? '') ?? 'Your roster'
+                {january && tab !== 'league' ? (
+                  <JanuaryLeague
+                    leagueId={id}
+                    mode={january}
+                    view={
+                      tab === 'players' ? 'players' : tab === 'leaderboard' ? 'standings' : 'roster'
+                    }
+                  />
+                ) : null}
+                {!january && tab === 'roster' ? (
+                  <View style={{ gap: 16 }}>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                      {teams.map((team) => (
+                        <ActionButton
+                          key={team.id}
+                          label={team.name}
+                          variant={
+                            (viewedTeamId ?? data.myTeamId) === team.id ? 'primary' : 'secondary'
                           }
+                          onPress={() => setViewedTeamId(team.id)}
                         />
-                      )}
+                      ))}
                     </View>
-                  )
-                ) : null}
-                {tab === 'matchup' ? (
-                  january ? (
-                    <JanuaryLeague leagueId={id} mode={january} view="standings" />
-                  ) : (
-                    <Matchup />
-                  )
-                ) : null}
-                {tab === 'players' ? (
-                  january ? (
-                    <JanuaryLeague leagueId={id} mode={january} />
-                  ) : (
-                    <Players />
-                  )
-                ) : null}
-                {tab === 'standings' ? (
-                  january ? (
-                    <JanuaryLeague leagueId={id} mode={january} view="standings" />
-                  ) : (
-                    <View style={{ gap: 18 }}>
-                      <SectionTitle
-                        title="League standings"
-                        detail="Win percentage · Head-to-head · Points for"
+                    {(!viewedTeamId || viewedTeamId === data.myTeamId) &&
+                    league.playerPoolId &&
+                    data.draftStatus === 'complete' ? (
+                      <Lineup />
+                    ) : (
+                      <LeagueRoster
+                        entries={data.roster}
+                        poolId={league.playerPoolId}
+                        editable={!viewedTeamId || viewedTeamId === data.myTeamId}
+                        leagueId={id}
+                        betaLeague={Boolean(league.playerPoolId)}
+                        varsity={league.rosterFormat === 'varsity'}
+                        teamName={
+                          teamNames.get(viewedTeamId ?? data.myTeamId ?? '') ?? 'Your roster'
+                        }
                       />
-                      <Card>
-                        {data.standings.map((row) => (
-                          <View
-                            key={row.fantasyTeamId}
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              gap: 12,
-                              paddingVertical: 12,
-                            }}
-                          >
-                            <Text style={ui.title}>{row.rank}</Text>
-                            <View style={{ flex: 1 }}>
-                              <ActionButton
-                                label={teamNames.get(row.fantasyTeamId) ?? 'Team'}
-                                variant="ghost"
-                                href={`/league/${id}/teams/${row.fantasyTeamId}`}
-                              />
-                            </View>
-                            <Text style={ui.body}>
-                              {row.wins}–{row.losses}–{row.ties}
-                            </Text>
-                            <Text style={ui.title}>{formatFantasyPoints(row.pointsFor)}</Text>
-                            <Text style={ui.label}>
-                              {probabilities?.available
-                                ? `${Math.round((probabilities.playoff[row.fantasyTeamId] ?? 0) * 100)}%`
-                                : '—'}
-                            </Text>
-                          </View>
-                        ))}
-                      </Card>
-                      <Text style={ui.body}>
-                        Playoff chance ·{' '}
-                        {probabilities?.available
-                          ? 'Estimated from 10,000 outcomes using current projections and remaining matchups'
-                          : (probabilities?.reason ?? 'Estimates are loading')}
-                      </Text>
-                      <PlayoffBracket leagueId={id} matchups={data.matchups} teams={teams} />
-                    </View>
-                  )
+                    )}
+                  </View>
                 ) : null}
-                {tab === 'chat' ? <LeagueChat leagueId={id} initialRecipient={recipient} /> : null}
+                {!january && tab === 'matchup' ? <Matchup /> : null}
+                {!january && tab === 'players' ? <Players /> : null}
+                {!january && tab === 'standings' ? (
+                  <View style={{ gap: 18 }}>
+                    <SectionTitle
+                      title="League standings"
+                      detail="Win percentage · Head-to-head · Points for"
+                    />
+                    <Card>
+                      <View
+                        style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}
+                      >
+                        <Text style={ui.label}>Team · Record · Points</Text>
+                        <Text style={ui.label}>Playoff %</Text>
+                      </View>
+                      {data.standings.map((row) => (
+                        <View
+                          key={row.fantasyTeamId}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 12,
+                            paddingVertical: 12,
+                          }}
+                        >
+                          <Text style={ui.title}>{row.rank}</Text>
+                          <View style={{ flex: 1 }}>
+                            <ActionButton
+                              label={teamNames.get(row.fantasyTeamId) ?? 'Team'}
+                              variant="ghost"
+                              href={`/league/${id}/teams/${row.fantasyTeamId}`}
+                            />
+                          </View>
+                          <Text style={ui.body}>
+                            {row.wins}–{row.losses}–{row.ties}
+                          </Text>
+                          <Text style={ui.title}>{formatFantasyPoints(row.pointsFor)}</Text>
+                          <Text style={ui.label}>
+                            {probabilities?.available
+                              ? `${Math.round((probabilities.playoff[row.fantasyTeamId] ?? 0) * 100)}%`
+                              : '—'}
+                          </Text>
+                        </View>
+                      ))}
+                    </Card>
+                    <Text style={ui.body}>
+                      Playoff chance ·{' '}
+                      {probabilities?.available
+                        ? 'Estimated from 10,000 outcomes using current projections and remaining matchups'
+                        : (probabilities?.reason ?? 'Estimates are loading')}
+                    </Text>
+                    <PlayoffBracket
+                      leagueId={id}
+                      matchups={data.matchups}
+                      teams={teams}
+                      standings={data.standings}
+                    />
+                  </View>
+                ) : null}
+                {!january && tab === 'chat' ? (
+                  <LeagueChat leagueId={id} initialRecipient={recipient} />
+                ) : null}
                 {tab === 'league' ? (
                   <View style={{ gap: 24 }}>
                     <SectionTitle title="Season timeline" />
                     {january ? (
                       <JanuaryLeague leagueId={id} mode={january} view="timeline" />
                     ) : (
-                      <Card>
-                        {data.matchups.length ? (
-                          [...data.matchups]
-                            .sort((a, b) => a.period - b.period)
-                            .map((m) => (
-                              <View
-                                key={m.id}
-                                style={{
-                                  flexDirection: 'row',
-                                  flexWrap: 'wrap',
-                                  gap: 8,
-                                  paddingVertical: 10,
-                                }}
-                              >
-                                <Text style={ui.label}>Week {m.period}</Text>
-                                <Text style={[ui.body, { flex: 1 }]}>
-                                  {teamNames.get(m.homeTeamId)} vs {teamNames.get(m.awayTeamId)}
-                                </Text>
-                                <Text style={ui.label}>
-                                  {formatFantasyPoints(m.homePoints)} –{' '}
-                                  {formatFantasyPoints(m.awayPoints)}
-                                </Text>
-                              </View>
-                            ))
-                        ) : (
-                          <Text style={ui.body}>
-                            {january
-                              ? 'Weekly results appear in Scores and Standings'
-                              : 'Your schedule appears after the draft completes'}
-                          </Text>
-                        )}
-                      </Card>
+                      <LeagueSchedule key={id} data={data} />
                     )}
                     <LeagueActivity leagueId={id} />
                     <LeagueSettings data={data} />

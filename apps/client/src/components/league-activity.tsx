@@ -17,6 +17,7 @@ export function LeagueActivity({ leagueId }: { leagueId: string }) {
   const ui = useUiStyles();
   const { readScope } = useSession();
   const [days, setDays] = useState('7');
+  const [kind, setKind] = useState('all');
   const [state, setState] = useState<{
     key: string;
     scope: object;
@@ -24,7 +25,7 @@ export function LeagueActivity({ leagueId }: { leagueId: string }) {
     error: string | null;
   } | null>(null);
   const [retry, setRetry] = useState(0);
-  const key = `${leagueId}:${days}`;
+  const key = `${leagueId}:${days}:${kind}`;
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -32,6 +33,7 @@ export function LeagueActivity({ leagueId }: { leagueId: string }) {
         const result = await supabase?.rpc('get_league_activity', {
           p_league_id: leagueId,
           p_days: Number(days),
+          p_kind: kind,
         });
         if (active)
           setState({
@@ -47,7 +49,7 @@ export function LeagueActivity({ leagueId }: { leagueId: string }) {
     return () => {
       active = false;
     };
-  }, [leagueId, days, key, readScope, retry]);
+  }, [leagueId, days, kind, key, readScope, retry]);
   const current = state?.key === key && state.scope === readScope ? state : null;
   return (
     <View style={{ gap: 12 }}>
@@ -62,6 +64,16 @@ export function LeagueActivity({ leagueId }: { leagueId: string }) {
           { value: '365', label: 'Full year' },
         ]}
         onChange={setDays}
+      />
+      <AdminSelect
+        label="Transaction type"
+        value={kind}
+        onChange={setKind}
+        options={[
+          { value: 'all', label: 'All transactions' },
+          { value: 'add_drop', label: 'Add/drop' },
+          { value: 'trade', label: 'Trade' },
+        ]}
       />
       {!current ? (
         <LoadingState label="Loading activity" rows={2} />

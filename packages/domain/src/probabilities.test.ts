@@ -33,7 +33,10 @@ describe('competition estimates', () => {
   it('does not fabricate probabilities from missing history', () => {
     const input = fixture();
     input.teams[0]!.athletes[0]!.samples = [10];
-    expect(simulateLeagueProbabilities(input).available).toBe(false);
+    const result = simulateLeagueProbabilities(input);
+    expect(result.available).toBe(false);
+    expect(result.matchups.m0?.home).toBeNull();
+    expect(result.matchups.m0?.homeProjection).toBe(20);
   });
   it('keeps finalized results fixed', () => {
     const input = fixture();

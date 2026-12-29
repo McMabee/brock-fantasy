@@ -6,10 +6,11 @@ import { useSession } from '@/providers/session-provider';
 import { useActivePoll, useScreenActive } from './use-active-poll';
 
 export interface JanuaryLeagueData {
+  ruleVersion?: string;
   periodId: string;
   myTeamId: string | null;
   periods: { id: string; number: number; startsAt: string; endsAt: string; points?: number }[];
-  catalog: (JanuaryAthlete & { eligible: boolean; points: number })[];
+  catalog: (JanuaryAthlete & { eligible: boolean; points: number; periodPoints?: number })[];
   roster: {
     id: string;
     revision: number;

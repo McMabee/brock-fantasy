@@ -12,6 +12,8 @@ export function BroadcastScoreboard({
   label,
   href,
   probability,
+  homeProjection,
+  awayProjection,
   compact = false,
 }: {
   home: string;
@@ -21,44 +23,52 @@ export function BroadcastScoreboard({
   label: string;
   href?: string;
   probability?: number | null;
+  homeProjection?: number | null | undefined;
+  awayProjection?: number | null | undefined;
   compact?: boolean;
 }) {
   const s = useThemedStyles(createStyles);
   const content = (
-    <View style={[s.frame, compact && { padding: 14, gap: 8 }]}>
+    <View style={[s.frame, compact && { padding: 12, gap: 6 }]}>
       <View style={s.top}>
         <View style={s.marker} />
         <Text style={s.eyebrow}>{label}</Text>
         {href ? <Text style={s.link}>Full matchup ↗</Text> : null}
       </View>
       <View style={s.teams}>
-        <View style={[s.team, compact && { gap: 4 }]}>
+        <View style={[s.team, compact && { gap: 2 }]}>
           <Text numberOfLines={2} style={s.name}>
             {home}
           </Text>
           <Text style={[s.score, compact && { fontSize: 30, lineHeight: 34 }]}>
             {formatFantasyPoints(homePoints)}
           </Text>
+          <Text style={s.percent}>
+            Projected {homeProjection == null ? '—' : formatFantasyPoints(homeProjection)}
+          </Text>
         </View>
         <View style={s.middle}>
           <Text style={s.versus}>VS</Text>
           {probability != null ? (
             <Text style={s.percent}>
-              {Math.round(probability * 100)}% / {Math.round((1 - probability) * 100)}%
+              {Math.round(probability * 100)}% / {100 - Math.round(probability * 100)}%
             </Text>
           ) : null}
         </View>
-        <View style={[s.team, { alignItems: 'flex-end' }, compact && { gap: 4 }]}>
+        <View style={[s.team, { alignItems: 'flex-end' }, compact && { gap: 2 }]}>
           <Text numberOfLines={2} style={[s.name, { textAlign: 'right' }]}>
             {away}
           </Text>
           <Text style={[s.score, compact && { fontSize: 30, lineHeight: 34 }]}>
             {formatFantasyPoints(awayPoints)}
           </Text>
+          <Text style={s.percent}>
+            Projected {awayProjection == null ? '—' : formatFantasyPoints(awayProjection)}
+          </Text>
         </View>
       </View>
       <View style={s.track}>
-        <View style={[s.fill, { width: `${probability == null ? 50 : probability * 100}%` }]} />
+        {probability != null ? <View style={[s.fill, { width: `${probability * 100}%` }]} /> : null}
       </View>
     </View>
   );

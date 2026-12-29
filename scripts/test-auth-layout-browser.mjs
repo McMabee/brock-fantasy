@@ -108,6 +108,29 @@ try {
       report.checks.push(
         `${name}: responsive login, matching help links, cookie dialog and first visit`,
       );
+      await page.goto(origin + '/api/auth/entry?view=activate');
+      await page
+        .getByRole('checkbox', { name: 'I am a Brock varsity athlete or coach', exact: true })
+        .check();
+      const programs = page.locator('input[name="varsityPrograms"]');
+      await expect(programs).toHaveCount(6);
+      for (const index of [1, 4, 5]) await programs.nth(index).check();
+      assert.equal(await page.locator('input[name="varsityPrograms"]:checked').count(), 3);
+      assert.deepEqual(
+        await page
+          .locator('input[name="varsityPrograms"]:checked')
+          .evaluateAll((inputs) => inputs.map((input) => input.value)),
+        ['womens_hockey', 'mens_volleyball', 'womens_volleyball'],
+      );
+      await page
+        .getByRole('checkbox', { name: 'I am a Brock varsity athlete or coach', exact: true })
+        .uncheck();
+      assert.equal(await page.locator('input[name="varsityPrograms"]:checked').count(), 0);
+      await expect(programs.first()).toBeDisabled();
+      assert.deepEqual(
+        (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations,
+        [],
+      );
       await context.close();
     }
   assert.deepEqual(report.errors, []);

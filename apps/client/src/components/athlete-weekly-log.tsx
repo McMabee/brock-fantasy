@@ -26,19 +26,21 @@ export function AthleteWeeklyLog({
   positions,
   sport,
   januaryMode,
+  januaryRuleVersion,
 }: {
   logs: readonly GameLog[];
   baseline: number | null;
   positions: readonly string[];
   sport: SportCode;
   januaryMode?: JanuaryMode | undefined;
+  januaryRuleVersion?: string | undefined;
 }) {
   const ui = useUiStyles();
   const [openWeeks, setOpenWeeks] = useState<Set<string>>(new Set());
   const [openGame, setOpenGame] = useState<string | null>(null);
   const periods = useMemo(
-    () => (januaryMode ? januaryPeriods(januaryMode) : BETA_PERIODS),
-    [januaryMode],
+    () => (januaryMode ? januaryPeriods(januaryMode, januaryRuleVersion) : BETA_PERIODS),
+    [januaryMode, januaryRuleVersion],
   );
   const normalPositions = useMemo(
     () => normalizePositions(sport, positions.join('/')),
@@ -65,10 +67,17 @@ export function AthleteWeeklyLog({
       const period = periods.find(
         (p) => date >= Date.parse(p.startsAt) && date < Date.parse(p.endsAt),
       );
-      const key = period ? String(period.number) : 'outside';
+      const before = date < Date.parse(periods[0]!.startsAt);
+      const key = period ? String(period.number) : before ? 'first-half' : 'after';
       if (!grouped.has(key))
         grouped.set(key, {
-          label: period ? `Week ${period.number}` : 'Outside fantasy scoring weeks',
+          label: period
+            ? `Week ${period.number}`
+            : januaryMode && before
+              ? '1st Half'
+              : januaryMode
+                ? 'After competition'
+                : 'Outside fantasy scoring weeks',
           games: [],
         });
       grouped.get(key)!.games.push(line);

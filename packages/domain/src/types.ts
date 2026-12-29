@@ -81,7 +81,10 @@ export interface League {
   format: LeagueFormat;
   status: LeagueStatus;
   rulesetId: UUID;
-  maxMembers: number;
+  maxMembers: number | null;
+  officialJanuary?: boolean;
+  januaryRuleVersion?: string;
+  memberCount?: number;
   inviteCode: string;
   stateVersion?: number;
   draftScheduledFor?: string;

@@ -3,7 +3,8 @@ import type { DivisionCode, SportCode } from './types';
 
 export type JanuaryMode = 'brock_budget' | 'brock_select';
 export type LeagueMode = 'classic' | JanuaryMode;
-export const JANUARY_RULE_VERSION = 'brock-january-2027.1';
+export const JANUARY_RULE_VERSION = 'brock-january-2027.2';
+export const JANUARY_CAPTAIN_BONUS = 0.15;
 export const JANUARY_BUDGET = 2000;
 export const CORE_SLOTS = ['VB_HT', 'VB_LS', 'HK_F', 'HK_DG', 'BB_BC', 'BB_FC'] as const;
 export const SELECT_FLEX_SLOTS = ['FLEX_M1', 'FLEX_M2', 'FLEX_W1', 'FLEX_W2'] as const;
@@ -40,14 +41,26 @@ export interface JanuaryPeriod {
   endsAt: string;
 }
 
-export function januaryPeriods(mode: JanuaryMode): JanuaryPeriod[] {
-  const start = Date.parse(
-    mode === 'brock_budget' ? '2027-01-03T05:00:00Z' : '2027-01-17T05:00:00Z',
-  );
-  return Array.from({ length: mode === 'brock_budget' ? 6 : 4 }, (_, i) => ({
+export function januaryPeriods(
+  mode: JanuaryMode,
+  ruleVersion = JANUARY_RULE_VERSION,
+): JanuaryPeriod[] {
+  if (ruleVersion === 'brock-january-2027.1') {
+    const legacyStart = Date.parse(
+      mode === 'brock_budget' ? '2027-01-03T05:00:00Z' : '2027-01-17T05:00:00Z',
+    );
+    return Array.from({ length: mode === 'brock_budget' ? 6 : 4 }, (_, index) => ({
+      number: index + 1,
+      startsAt: new Date(legacyStart + index * 7 * 86400000).toISOString(),
+      endsAt: new Date(legacyStart + (index + 1) * 7 * 86400000).toISOString(),
+    }));
+  }
+  const start = Date.parse('2027-01-08T05:00:00Z');
+  const sunday = Date.parse('2027-01-17T05:00:00Z');
+  return Array.from({ length: 6 }, (_, i) => ({
     number: i + 1,
-    startsAt: new Date(start + i * 7 * 86400000).toISOString(),
-    endsAt: new Date(start + (i + 1) * 7 * 86400000).toISOString(),
+    startsAt: new Date(i === 0 ? start : sunday + (i - 1) * 7 * 86400000).toISOString(),
+    endsAt: new Date(sunday + i * 7 * 86400000).toISOString(),
   }));
 }
 
@@ -181,6 +194,7 @@ export function scoreJanuaryGame(
   positions: readonly BetaPosition[],
   stats: Readonly<Record<string, number | null | undefined>>,
   captain = false,
+  captainBonus = JANUARY_CAPTAIN_BONUS,
 ) {
   const input = { ...stats };
   if (sport === 'volleyball') {
@@ -189,8 +203,14 @@ export function scoreJanuaryGame(
   }
   if (sport === 'basketball' && input.fouls != null) input.foul_out = input.fouls >= 5 ? 1 : 0;
   const result = scoreBetaGame(sport, positions, input);
+  // - Match PostgreSQL rounding for negative captain penalties as well as positive points
+  const round = (value: number) =>
+    (Math.sign(value) * Math.round((Math.abs(value) + Number.EPSILON) * 100)) / 100;
   return {
     ...result,
-    total: result.total == null ? null : Math.round(result.total * (captain ? 1.1 : 1) * 100) / 100,
+    total:
+      result.total == null
+        ? null
+        : round(result.total + (captain ? round(result.total * captainBonus) : 0)),
   };
 }

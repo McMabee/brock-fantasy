@@ -1,14 +1,12 @@
 import { useThemedStyles, useThemeColors } from '@/providers/theme-provider';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   ActionButton,
   AppShell,
-  Card,
   EmptyState,
   ErrorState,
   LoadingState,
-  Pill,
   SectionTitle,
   useUiStyles,
 } from '@/components/ui';
@@ -16,18 +14,22 @@ import { useCompetitions } from '@/hooks/use-competitions';
 import { useProgramGames } from '@/hooks/use-program-games';
 import { useMyLeagues } from '@/hooks/use-my-leagues';
 import { useRequireUser } from '@/hooks/use-route-access';
-import { heading } from '@/theme';
+import { useState } from 'react';
+import type { LeagueMode } from '@brock-fantasy/domain';
+import { JanuaryEntry } from '@/components/january-entry';
+import { DashboardLeagueCard } from '@/components/dashboard-league-card';
 import { RulesLink } from '@/components/rules-link';
 import { UpcomingGames } from '@/components/upcoming-games';
-import { BroadcastScoreboard } from '@/components/broadcast-scoreboard';
 import { useDashboardScores } from '@/hooks/use-dashboard-scores';
 
 export default function DashboardScreen() {
   const styles = useThemedStyles(createStyles);
+  const colors = useThemeColors();
   const uiStyles = useUiStyles();
   const access = useRequireUser();
   const leagueQuery = useMyLeagues();
-  const leagues = leagueQuery.data;
+  const [section, setSection] = useState<LeagueMode>('classic');
+  const leagues = leagueQuery.data.filter((league) => (league.leagueMode ?? 'classic') === section);
   const scores = useDashboardScores();
   const competitionQuery = useCompetitions(access.allowed);
   const competitions = competitionQuery.data;
@@ -44,6 +46,36 @@ export default function DashboardScreen() {
         </View>
       }
     >
+      <View
+        accessibilityRole="tablist"
+        accessibilityLabel="Competition formats"
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+      >
+        {(
+          [
+            ['classic', 'Head-to-head'],
+            ['brock_budget', 'Brock Budget'],
+            ['brock_select', 'Brock Select'],
+          ] as const
+        ).map(([value, label]) => (
+          <Pressable
+            key={value}
+            accessibilityRole="tab"
+            aria-selected={section === value}
+            accessibilityState={{ selected: section === value }}
+            onPress={() => setSection(value)}
+            style={{
+              padding: 14,
+              minHeight: 48,
+              borderBottomWidth: 3,
+              borderBottomColor: section === value ? colors.action : 'transparent',
+            }}
+          >
+            <Text style={uiStyles.label}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {section !== 'classic' ? <JanuaryEntry key={section} mode={section} /> : null}
       <Text style={uiStyles.body}>
         Pick up where you left off. Draft your team, get your lineup ready, and follow the
         competition.
@@ -61,69 +93,17 @@ export default function DashboardScreen() {
       ) : leagues.length === 0 && !leagueQuery.error ? (
         <EmptyState
           title="No leagues yet"
-          body="Create a private league or enter an invitation code to join your friends."
+          body={
+            section === 'classic'
+              ? 'Create a private league or enter an invitation code to join your friends.'
+              : 'Enter the shared competition above to start building your roster.'
+          }
         />
       ) : (
         <View style={styles.list}>
-          {leagues.map((league) => {
-            const score = scores.get(league.id);
-            const drafting =
-              league.draft && ['active', 'scheduled', 'paused'].includes(league.draft.status);
-            const playing = league.status === 'active';
-            const primaryHref = drafting
-              ? `/draft/${league.draft!.id}`
-              : playing
-                ? `/${league.playerPoolId ? 'lineup-multisport' : 'lineup'}/${league.id}`
-                : `/league/${league.id}`;
-            return (
-              <Card key={league.id} style={styles.leagueCard}>
-                <View style={styles.leagueCopy}>
-                  <Pill
-                    label={
-                      drafting
-                        ? league.draft!.status === 'active'
-                          ? 'LIVE DRAFT'
-                          : 'DRAFT READY'
-                        : league.status.toUpperCase()
-                    }
-                    tone="info"
-                  />
-                  <Text style={styles.leagueName}>{league.name}</Text>
-                  <Text style={styles.leagueMeta}>
-                    {league.leagueMode === 'brock_budget'
-                      ? 'Brock Budget'
-                      : league.leagueMode === 'brock_select'
-                        ? 'Brock Select'
-                        : 'Head-to-head'}
-                    , {league.maxMembers} managers, {league.status}
-                  </Text>
-                </View>
-                {score ? (
-                  <View style={{ flex: 1, minWidth: 260 }}>
-                    <BroadcastScoreboard
-                      home={score.home}
-                      away={score.away}
-                      homePoints={score.homePoints}
-                      awayPoints={score.awayPoints}
-                      label={`Week ${score.period} · ${score.status}`}
-                      href={`/league/${league.id}?tab=matchup`}
-                    />
-                  </View>
-                ) : null}
-                <View style={styles.actions}>
-                  <ActionButton
-                    label={drafting ? 'Enter draft' : 'Roster'}
-                    href={drafting ? primaryHref : `/league/${league.id}?tab=roster`}
-                  />
-                  <ActionButton
-                    label="League"
-                    href={`/league/${league.id}?tab=league`}
-                    variant="secondary"
-                  />
-                </View>
-              </Card>
-            );
-          })}
+          {leagues.map((league) => (
+            <DashboardLeagueCard key={league.id} league={league} score={scores.get(league.id)} />
+          ))}
         </View>
       )}
 
@@ -147,24 +127,8 @@ export default function DashboardScreen() {
   );
 }
 
-const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
+const createStyles = (_colors: ReturnType<typeof useThemeColors>) =>
   StyleSheet.create({
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, maxWidth: '100%', flexShrink: 1 },
     list: { gap: 12 },
-    leagueCard: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      gap: 20,
-      padding: 24,
-    },
-    leagueCopy: { flex: 1, minWidth: 160, gap: 8 },
-    leagueName: { ...heading, fontSize: 28, color: colors.text },
-    leagueMeta: {
-      fontFamily: 'Inter',
-      color: colors.muted,
-      fontSize: 12,
-      marginTop: 4,
-      textTransform: 'capitalize',
-    },
   });

@@ -11,7 +11,6 @@ import { betaCommand } from '@/lib/web-api';
 import { useRequireUser } from '@/hooks/use-route-access';
 import { RulesLink } from '@/components/rules-link';
 import { supabase } from '@/lib/supabase';
-import type { LeagueMode } from '@brock-fantasy/domain';
 
 interface LeagueCreationContext {
   available: boolean;
@@ -30,8 +29,6 @@ export default function NewLeagueScreen() {
   const { allowed, loading: sessionLoading } = useRequireUser();
   const router = useRouter();
   const [name, setName] = useState('');
-  const [mode, setMode] = useState<LeagueMode>('classic');
-  const [january, setJanuary] = useState<{ enabled: boolean; poolId: string | null } | null>(null);
   const [teamName, setTeamName] = useState('');
   const [size, setSize] = useState<(typeof LEAGUE_SIZES)[number]>(8);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +41,6 @@ export default function NewLeagueScreen() {
     name: string;
     teamName: string;
     size: number;
-    mode: LeagueMode;
     poolId: string;
     key: string;
   } | null>(null);
@@ -62,18 +58,10 @@ export default function NewLeagueScreen() {
     const load = async () => {
       setContextLoading(true);
       try {
-        const [result, januaryResult] = await Promise.all([
-          client.rpc('get_league_creation_context'),
-          client.rpc('get_january_context'),
-        ]);
+        const result = await client.rpc('get_league_creation_context');
         if (!active) return;
         if (result.error) throw result.error;
         setContext((result.data as LeagueCreationContext | null) ?? null);
-        setJanuary(
-          januaryResult.error
-            ? null
-            : (januaryResult.data as { enabled: boolean; poolId: string | null }),
-        );
         setContextError(null);
       } catch {
         if (!active) return;
@@ -101,11 +89,8 @@ export default function NewLeagueScreen() {
       setError('Enter a fantasy team name between 3 and 60 characters.');
       return;
     }
-    const poolId = mode === 'classic' ? context?.poolId : january?.poolId;
-    if (
-      !poolId ||
-      (mode === 'classic' ? !context?.available || !selectedWindow?.open : !january?.enabled)
-    ) {
+    const poolId = context?.poolId;
+    if (!poolId || !context?.available || !selectedWindow?.open) {
       setError(context?.reason ?? 'New leagues are not available for this manager count.');
       return;
     }
@@ -113,15 +98,13 @@ export default function NewLeagueScreen() {
       attempt.current?.name !== leagueName ||
       attempt.current.teamName !== creatorTeamName ||
       attempt.current.size !== size ||
-      attempt.current.poolId !== poolId ||
-      attempt.current.mode !== mode
+      attempt.current.poolId !== poolId
     ) {
       attempt.current = {
         name: leagueName,
         teamName: creatorTeamName,
         size,
         poolId,
-        mode,
         key: newCommandKey(),
       };
     }
@@ -129,17 +112,13 @@ export default function NewLeagueScreen() {
     setLoading(true);
     setError(null);
     try {
-      const result = await betaCommand<{ league_id: string }>(
-        mode === 'classic' ? 'create_beta_league' : 'create_january_league',
-        {
-          p_name: leagueName,
-          p_team_name: creatorTeamName,
-          p_pool_id: poolId,
-          ...(mode !== 'classic' ? { p_mode: mode } : {}),
-          p_max_members: size,
-          p_idempotency_key: attempt.current.key,
-        },
-      );
+      const result = await betaCommand<{ league_id: string }>('create_beta_league', {
+        p_name: leagueName,
+        p_team_name: creatorTeamName,
+        p_pool_id: poolId,
+        p_max_members: size,
+        p_idempotency_key: attempt.current.key,
+      });
       if (result.error) setError(result.error);
       else if (result.data?.league_id) router.replace(`/league/${result.data.league_id}`);
       else setError('The league could not be created. Please try again.');
@@ -154,44 +133,10 @@ export default function NewLeagueScreen() {
   return (
     <AppShell eyebrow="League setup" title="Create your league">
       <Card style={styles.form}>
-        <View style={styles.field}>
-          <Text style={uiStyles.title}>Choose your competition</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-            {(
-              [
-                ['classic', 'Head-to-head', 'Draft · 7 starters + 3 bench · Weekly matchups'],
-                ['brock_budget', 'Brock Budget', '2,000 coins · Up to 8 athletes · Jan 3–Feb 13'],
-                ['brock_select', 'Brock Select', '6 core + 4 FLEX · Captain bonus · Jan 17–Feb 13'],
-              ] as const
-            ).map(([value, title, detail]) => (
-              <Pressable
-                key={value}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: mode === value }}
-                aria-checked={mode === value}
-                onPress={() => setMode(value)}
-                style={[
-                  styles.option,
-                  { flex: 1, minWidth: 180, padding: 16, gap: 10 },
-                  mode === value && styles.optionActive,
-                ]}
-              >
-                <Text style={[styles.optionText, mode === value && styles.optionTextActive]}>
-                  {title}
-                </Text>
-                <Text style={[uiStyles.body, mode === value && { color: colors.white }]}>
-                  {detail}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-          {mode !== 'classic' ? (
-            <Text style={uiStyles.body}>
-              Build independently · Shared athlete pool · Rosters lock weekly · Cumulative
-              leaderboard
-            </Text>
-          ) : null}
-        </View>
+        <Text style={uiStyles.body}>
+          Create a private head-to-head league. Enter the shared Brock Budget and Brock Select
+          competitions from their dashboard tabs.
+        </Text>
         <View style={styles.field}>
           <Text style={uiStyles.label}>League name</Text>
           <TextInput
@@ -269,9 +214,7 @@ export default function NewLeagueScreen() {
                   key={leagueSize}
                   active={size === leagueSize}
                   disabled={
-                    loading ||
-                    contextLoading ||
-                    (mode === 'classic' && !context?.windows?.[String(leagueSize)]?.open)
+                    loading || contextLoading || !context?.windows?.[String(leagueSize)]?.open
                   }
                   label={`${leagueSize} teams`}
                   onPress={() => setSize(leagueSize)}
@@ -281,7 +224,7 @@ export default function NewLeagueScreen() {
           )}
         </View>
 
-        {mode === 'classic' ? (
+        {
           <View style={styles.ruleSummary}>
             <Pill label="HEAD-TO-HEAD, 10 ROUNDS" tone="info" />
             <Text style={styles.ruleText}>
@@ -307,25 +250,7 @@ export default function NewLeagueScreen() {
             )}
             <RulesLink label="Read the league rules before creating a team" />
           </View>
-        ) : (
-          <View style={styles.ruleSummary}>
-            <Text style={uiStyles.title}>
-              {mode === 'brock_budget'
-                ? 'HT ×2 · L/S · FW ×2 · D/G · BC · FC'
-                : 'HT · L/S · FW · D/G · BC · FC + 2 men / 2 women FLEX'}
-            </Text>
-            <Text style={uiStyles.body}>
-              {mode === 'brock_budget'
-                ? 'Eligibility year × 100 determines each athlete’s coin price. You can leave positions empty within the 2,000 coin budget.'
-                : 'All ten athletes must be unique. FLEX uses the four lowest frozen season projections. Weekly projections determine captain eligibility.'}
-            </Text>
-            <Text style={uiStyles.body}>
-              {january?.enabled
-                ? 'Prepare next week anytime. Your saved roster carries forward automatically.'
-                : 'January leagues are awaiting release verification and are not open yet.'}
-            </Text>
-          </View>
-        )}
+        }
         {contextError ? (
           <Text accessibilityRole="alert" style={styles.error}>
             {contextError}
@@ -342,12 +267,7 @@ export default function NewLeagueScreen() {
             label="Create private league"
             onPress={() => void createLeague()}
             loading={loading}
-            disabled={
-              !allowed ||
-              sessionLoading ||
-              contextLoading ||
-              (mode === 'classic' ? !selectedWindow?.open : !january?.enabled)
-            }
+            disabled={!allowed || sessionLoading || contextLoading || !selectedWindow?.open}
           />
         </View>
       </Card>

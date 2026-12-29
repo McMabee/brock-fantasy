@@ -1,0 +1,88 @@
+{
+  "verifiedAtUtc": "2026-12-29T16:07:23.666509+00:00",
+  "branch": "beta",
+  "baseCommit": "04bc3a5329ab09f78ccd293844a6fe5fcd210581",
+  "hosted": false,
+  "committed": false,
+  "migration": "supabase/migrations/20261229010000_public_january_competitions.sql",
+  "migrationSha256": "9e3667d04c44446f964dd7f7bfd6d6785994b2971f9114c5981c97f74c5e0c63",
+  "checks": {
+    "database": {
+      "files": 38,
+      "assertions": 1420,
+      "passed": true,
+      "errorLevelFunctionLint": 0
+    },
+    "domain": {
+      "tests": 64,
+      "lineCoveragePercent": 95.39
+    },
+    "helperTests": 134,
+    "http": {
+      "realLocalAuth": true,
+      "concurrentEntrants": 50,
+      "concurrentSaves": 50,
+      "completeSelectSave": true,
+      "passed": true
+    },
+    "scale": {
+      "entrantsPerFormat": 2000,
+      "budgetLockedSnapshots": 12000,
+      "leaderboardPageSize": 50
+    },
+    "januaryBrowsers": [
+      {
+        "engine": "chromium",
+        "themeViewportCases": 8,
+        "runtimeErrors": 0,
+        "accessibilityViolations": 0
+      },
+      {
+        "engine": "firefox",
+        "themeViewportCases": 8,
+        "runtimeErrors": 0,
+        "accessibilityViolations": 0
+      },
+      {
+        "engine": "webkit",
+        "themeViewportCases": 8,
+        "runtimeErrors": 0,
+        "accessibilityViolations": 0
+      }
+    ],
+    "varsityBrowser": {
+      "themes": 2,
+      "checks": 20,
+      "accessibilityViolations": 0,
+      "passed": true
+    },
+    "authBrowser": {
+      "themeViewportCases": 8,
+      "nonadjacentProgramCheckboxes": true,
+      "passed": true
+    },
+    "exports": ["web", "android", "ios"],
+    "bundle": {
+      "gzipKiB": 677,
+      "chunks": 53
+    },
+    "repository": [
+      "format",
+      "lint",
+      "types",
+      "sql-syntax",
+      "cleanup-graph",
+      "web-env-boundary",
+      "git-whitespace"
+    ]
+  },
+  "remaining": [
+    "Apply the additive migration and deploy the reviewed beta UI",
+    "Hosted owner/admin MFA acceptance",
+    "Physical-device and screen-reader acceptance",
+    "Owner-provided source projection correction",
+    "Provider-limited OUA destination checks",
+    "Default-branch cleanup activation",
+    "Production release and field performance"
+  ]
+}

@@ -127,11 +127,8 @@ try {
     200,
     `Local Auth verifies the session token before API commands: ${auth.ok ? '' : JSON.stringify(await auth.json())}`,
   );
-  const created = await request('manager', 'create_january_league', {
-    p_name: 'January HTTP fixture',
+  const created = await request('manager', 'join_january_competition', {
     p_team_name: 'First Manager',
-    p_pool_id: 'b0000000-0000-4000-8000-000000000003',
-    p_max_members: 4,
     p_mode: 'brock_budget',
     p_idempotency_key: 'http-create-budget',
   });
@@ -162,8 +159,8 @@ try {
   assert.equal(conflict.status, 409);
   const workspace = await request('manager', 'get_league_workspace', { p_league_id: league }, true);
   assert.equal(workspace.status, 200);
-  const joined = await request('other', 'join_league', {
-    p_invite_code: workspace.data.league.invite_code,
+  const joined = await request('other', 'join_january_competition', {
+    p_mode: 'brock_budget',
     p_team_name: 'Second Manager',
     p_idempotency_key: 'http-join',
   });
@@ -197,17 +194,72 @@ try {
   const sent = await request('manager', 'post_direct_message', {
     p_league_id: league,
     p_recipient_id: jid('other'),
-    p_body: 'Local HTTP message',
-    p_idempotency_key: 'http-direct-message',
+    p_body: 'Not available',
+    p_idempotency_key: 'http-official-chat',
   });
-  assert.equal(sent.status, 200, JSON.stringify(sent.data));
-  const inbox = await request(
-    'other',
-    'get_direct_conversation',
-    { p_league_id: league, p_other_id: jid('manager') },
+  assert.equal(sent.status, 403, 'Official January competitions do not expose chat');
+  const selectEntry = await request('manager', 'join_january_competition', {
+    p_mode: 'brock_select',
+    p_team_name: 'Select Manager',
+    p_idempotency_key: 'http-select-entry',
+  });
+  assert.equal(selectEntry.status, 200, JSON.stringify(selectEntry.data));
+  const selectLeague = selectEntry.data.league_id;
+  const selectData = await request(
+    'manager',
+    'get_january_league',
+    { p_league_id: selectLeague },
     true,
   );
-  assert.equal(inbox.data.messages[0].body, 'Local HTTP message');
+  const definitions = [
+    ['a', 'VB_HT'],
+    ['b', 'VB_LS'],
+    ['c', 'HK_F'],
+    ['d', 'HK_DG'],
+    ['e', 'BB_BC'],
+    ['f', 'BB_FC'],
+    ['g', 'FLEX_M1'],
+    ['h', 'FLEX_M2'],
+    ['i', 'FLEX_W1'],
+    ['j', 'FLEX_W2'],
+  ];
+  const selectSaved = await request('manager', 'save_january_roster', {
+    p_league_id: selectLeague,
+    p_period_id: selectData.data.periodId,
+    p_entries: definitions.map(([name, slot]) => ({ athlete_id: jid(name), slot_code: slot })),
+    p_captain_id: null,
+    p_expected_revision: 0,
+    p_idempotency_key: 'http-complete-select',
+  });
+  assert.equal(selectSaved.status, 200, JSON.stringify(selectSaved.data));
+  const parallelActors = Array.from({ length: 50 }, (_, i) => `parallel-${i}`);
+  await sql(
+    `insert into auth.users(id,email,email_confirmed_at,created_at,updated_at,instance_id,aud,role,confirmation_token,recovery_token,email_change_token_new,email_change_token_current,email_change,phone_change,phone_change_token,reauthentication_token,raw_user_meta_data) select md5('january-fixture:'||name)::uuid,name||'@january.test',now(),now(),now(),'00000000-0000-0000-0000-000000000000','authenticated','authenticated','','','','','','','','',jsonb_build_object('display_name',name,'varsity_role','none','varsity_programs','[]'::jsonb,'beta_age_eligible',true,'beta_eligibility_year',extract(year from timezone('America/Toronto',now()))::int,'beta_eligibility_policy_version','brock-beta-eligibility-2026-10-06.1') from unnest(array[${parallelActors.map((name) => `'${name}'`).join(',')}])name;insert into auth.sessions(id,user_id,aal,created_at,updated_at) select id,id,'aal1',now(),now() from auth.users where email like 'parallel-%@january.test';`,
+  );
+  const parallelJoins = await Promise.all(
+    parallelActors.map((who) =>
+      request(who, 'join_january_competition', {
+        p_mode: 'brock_budget',
+        p_team_name: who,
+        p_idempotency_key: 'parallel-entry',
+      }),
+    ),
+  );
+  for (const joined of parallelJoins) assert.equal(joined.status, 200, JSON.stringify(joined.data));
+  const parallelSaves = await Promise.all(
+    parallelActors.map((who) =>
+      request(who, 'save_january_roster', { ...payload, p_idempotency_key: 'parallel-save' }),
+    ),
+  );
+  for (const saved of parallelSaves) assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  const leaderboard = await request(
+    'manager',
+    'get_january_leaderboard',
+    { p_league_id: league },
+    true,
+  );
+  assert.equal(leaderboard.data.total, 52);
+  assert.equal(leaderboard.data.items.length, 50);
   const off = await request('other', 'set_activity_email_preferences', {
     p_preferences: { messages: 'off' },
   });
@@ -231,14 +283,9 @@ try {
     p_expected_version: currentWorkspace.data.league.state_version,
     p_idempotency_key: 'http-delete-january',
   });
-  assert.equal(removed.status, 200, JSON.stringify(removed.data));
-  assert.equal(
-    await sql(`select count(*) from public.january_rosters where league_id='${league}';`),
-    '0',
-    'Commissioner deletion removes January rosters through the existing protected command',
-  );
+  assert.notEqual(removed.status, 200, 'A manager cannot delete the official competition');
   console.log(
-    'January HTTP checks passed: real local Auth, API guards, shared selections, idempotency, conflict, member privacy, DM and email preferences',
+    'January HTTP checks passed: real local Auth, API guards, shared selections, idempotency, conflict, complete Select save, 50 concurrent joins and saves, bounded leaderboard, member privacy, chat denial and email preferences',
   );
 } catch (error) {
   console.error(error);

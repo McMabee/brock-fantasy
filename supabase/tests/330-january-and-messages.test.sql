@@ -31,9 +31,49 @@ insert into public.athlete_season_summaries(athlete_id,season_label,source,kind,
 select pg_temp.jid(name),'2026-27','january-fixture','supplied_projection',projection,10 from jan_athletes;
 update public.player_pools set is_active=true,rankings_approved_at=now() where id='b0000000-0000-4000-8000-000000000003';
 update beta_private.january_release set enabled=true;
+-- - Construct historical private leagues solely as rollback-isolated compatibility fixtures
+create function pg_temp.create_legacy_january_fixture(p_name text,p_team_name text,p_pool_id uuid,p_max_members integer,p_mode text,p_idempotency_key text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare result jsonb; pool public.player_pools%rowtype; target uuid; first_at timestamptz;
+begin
+  perform rpc_private.require_app_access();
+  result:=beta_private.begin_command('create_january_league',p_idempotency_key); if result is not null then return result; end if;
+  if not(select enabled from beta_private.january_release) then raise exception 'January formats are not open yet' using errcode='55000'; end if;
+  if p_mode is null or p_mode not in('brock_budget','brock_select') or p_max_members is null or p_max_members not in(4,6,8,10)
+    or p_name is null or char_length(btrim(p_name)) not between 3 and 60 or p_team_name is null or char_length(btrim(p_team_name)) not between 3 and 60 then
+    raise exception 'Choose a format, manager count, league name and team name' using errcode='22023'; end if;
+  first_at:=case when p_mode='brock_budget' then '2027-01-03T05:00:00Z'::timestamptz else '2027-01-17T05:00:00Z'::timestamptz end;
+  if clock_timestamp()>=first_at then raise exception 'Registration for this format has closed' using errcode='22023'; end if;
+  select p.* into pool from public.player_pools p join beta_private.current_league_pool() c on c.pool_id=p.id where p.id=p_pool_id;
+  if pool.id is null then raise exception 'Choose the current published player pool' using errcode='22023'; end if;
+  insert into public.leagues(pool_id,commissioner_id,ruleset_id,name,format,max_members,invite_code,league_mode)
+  values(pool.id,auth.uid(),pool.ruleset_id,btrim(p_name),'points_leaderboard',p_max_members,upper(encode(extensions.gen_random_bytes(6),'hex')),p_mode) returning id into target;
+  insert into public.league_members(league_id,user_id,role) values(target,auth.uid(),'commissioner');
+  insert into public.fantasy_teams(league_id,owner_id,name,draft_position,waiver_priority) values(target,auth.uid(),btrim(p_team_name),1,1);
+  insert into public.january_periods(league_id,number,starts_at,ends_at)
+  select target,i+1,first_at+i*interval '7 days',first_at+(i+1)*interval '7 days' from generate_series(0,case when p_mode='brock_budget' then 5 else 3 end)i;
+  with supplied as (
+    select s.athlete_id,case when count(*)=count(s.fantasy_points) and count(distinct s.fantasy_points)=1 then min(s.fantasy_points) end fp,
+      case when count(*)=count(s.games_played) and count(distinct s.games_played)=1 then min(s.games_played) end gp
+    from public.athlete_season_summaries s join public.fantasy_seasons f on f.label=s.season_label and f.id=pool.season_id
+    where s.kind='supplied_projection' group by s.athlete_id
+  )
+  insert into public.january_catalog(league_id,athlete_id,price,season_projection,projected_games,positions,sport,division,program)
+  select target,a.id,beta_private.january_eligibility_price(a.bio),
+    s.fp,s.gp,m.positions,sp.code,c.division,c.division::text||'_'||sp.code::text
+  from public.athlete_seasons m join public.athletes a on a.id=m.athlete_id
+  join public.pool_competitions pc on pc.competition_id=m.competition_id and pc.pool_id=pool.id
+  join public.competitions c on c.id=m.competition_id join public.sports sp on sp.id=c.sport_id
+  left join supplied s on s.athlete_id=a.id
+  where m.season_id=pool.season_id and m.directory_visible and a.status='active' and a.fantasy_withdrawn_at is null;
+  perform beta_private.audit('january.league_created','league',target::text,null,jsonb_build_object('mode',p_mode),p_idempotency_key);
+  return beta_private.finish_command('create_january_league',p_idempotency_key,jsonb_build_object('league_id',target));
+end $$;
+
+
 select pg_temp.jactor('manager');set local role authenticated;
-select set_config('test.january_budget',(public.create_january_league('January Budget','Manager Budget','b0000000-0000-4000-8000-000000000003',4,'brock_budget','create-budget-test')->>'league_id'),true);
-select set_config('test.january_select',(public.create_january_league('January Select','Manager Select','b0000000-0000-4000-8000-000000000003',4,'brock_select','create-select-test')->>'league_id'),true);
+select set_config('test.january_budget',(pg_temp.create_legacy_january_fixture('January Budget','Manager Budget','b0000000-0000-4000-8000-000000000003',4,'brock_budget','create-budget-test')->>'league_id'),true);
+select set_config('test.january_select',(pg_temp.create_legacy_january_fixture('January Select','Manager Select','b0000000-0000-4000-8000-000000000003',4,'brock_select','create-select-test')->>'league_id'),true);
 select is((select count(*) from public.january_periods where league_id=current_setting('test.january_budget')::uuid),6::bigint,'Budget has six independent weeks');
 select is((select count(*) from public.january_periods where league_id=current_setting('test.january_select')::uuid),4::bigint,'Select has four independent weeks');
 select is((select max(ends_at) from public.january_periods where league_id=current_setting('test.january_select')::uuid),'2027-02-14T05:00:00Z'::timestamptz,'Both formats finish before February 14 games');
@@ -140,6 +180,17 @@ select beta_private.advance_playoff_brackets(100);
 select is((select count(*) from public.matchups where league_id=pg_temp.jid('classic-playoff') and stage in('championship','third')),2::bigint,'Semifinal results advance winners and losers to final and third place');
 select ok(exists(select 1 from public.matchups m join beta_private.playoff_seeds h on h.league_id=m.league_id and h.fantasy_team_id=m.home_team_id join beta_private.playoff_seeds a on a.league_id=m.league_id and a.fantasy_team_id=m.away_team_id where m.league_id=pg_temp.jid('classic-playoff') and m.stage='championship' and h.seed=1 and a.seed=2),'Higher frozen seeds advance through tied semifinals');
 select is(beta_private.advance_playoff_brackets(100),0,'Bracket replay preserves published pairings');
+insert into public.league_members(league_id,user_id,role) values(pg_temp.jid('classic-playoff'),pg_temp.jid('manager'),'commissioner');
+insert into public.roster_transactions(league_id,fantasy_team_id,transaction_type,athlete_in_id,created_at)
+select pg_temp.jid('classic-playoff'),pg_temp.jid('classic-team-1'),'add',pg_temp.jid('a'),now() from generate_series(1,101);
+insert into public.roster_transactions(league_id,fantasy_team_id,transaction_type,athlete_in_id,created_at)
+values(pg_temp.jid('classic-playoff'),pg_temp.jid('classic-team-1'),'trade',pg_temp.jid('a'),now()-interval '2 days');
+select pg_temp.jactor('manager'); set local role authenticated;
+select is(jsonb_array_length(public.get_league_activity(pg_temp.jid('classic-playoff'),7,'trade')),1,'Trade filtering runs before the one hundred row activity limit');
+select is(jsonb_array_length(public.get_league_activity(pg_temp.jid('classic-playoff'),7,'add_drop')),100,'Add and drop activity is bounded separately');
+select throws_ok($$select public.get_league_activity(pg_temp.jid('classic-playoff'),7,'invalid')$$,'22023',null,'Activity kind validation is enforced server side');
+reset role;
+
 insert into beta_private.service_email_jobs(dedupe_key,kind,user_id,payload,created_at) values('january-expired-digest','activity',pg_temp.jid('manager'),'{}',now()-interval '91 days');
 update beta_private.release_controls set retention_enabled=true;
 select beta_private.process_retention(100);

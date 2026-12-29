@@ -4,6 +4,7 @@ import { AppAccessUnavailable, withAvailability } from '../../../server/app-acce
 
 const ACCESS_COOKIE = process.env.NODE_ENV === 'production' ? '__Host-bf-access' : 'bf_access';
 const commands: Readonly<Record<string, readonly string[]>> = {
+  join_january_competition: ['p_mode', 'p_team_name', 'p_idempotency_key'],
   resolve_direct_message_report: ['p_report_id', 'p_reason', 'p_idempotency_key'],
   set_game_oua_url: ['p_game_id', 'p_url', 'p_expected_version', 'p_reason', 'p_idempotency_key'],
   set_activity_email_preferences: ['p_preferences'],

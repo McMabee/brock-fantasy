@@ -155,6 +155,8 @@ export default function MatchupsScreen() {
               awayPoints={current.awayPoints}
               label={`Week ${current.period} · ${current.status}`}
               probability={estimate?.home ?? null}
+              homeProjection={estimate?.homeProjection}
+              awayProjection={estimate?.awayProjection}
             />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
               <Text style={ui.label}>

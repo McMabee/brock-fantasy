@@ -127,7 +127,7 @@ export default function AdminLeagueDetail() {
             <LeagueFact label="Created" value={adminDate(league.created_at)} />
             <LeagueFact
               label="Team capacity"
-              value={`${teams?.length ?? 0}/${league.max_members}`}
+              value={`${teams?.length ?? 0}${league.max_members == null ? ' · Open entry' : `/${league.max_members}`}`}
             />
             <LeagueFact
               label="Format"

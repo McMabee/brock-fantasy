@@ -366,6 +366,7 @@ export default function PlayerScreen() {
                 .split('_')
                 .at(-1) ?? 'hockey') as SportCode
             }
+            januaryRuleVersion={leagueContext.league?.januaryRuleVersion}
             januaryMode={
               leagueContext.league?.leagueMode === 'brock_budget' ||
               leagueContext.league?.leagueMode === 'brock_select'

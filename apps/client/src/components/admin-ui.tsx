@@ -270,11 +270,13 @@ export function AdminPanel({
   open,
   onClose,
   children,
+  footer,
 }: {
   title: string;
   open: boolean;
   onClose: () => void;
   children: ReactNode;
+  footer?: ReactNode;
 }) {
   const colors = useThemeColors();
   const ui = useUiStyles();
@@ -364,6 +366,19 @@ export function AdminPanel({
           >
             {children}
           </ScrollView>
+          {footer ? (
+            <View
+              style={{
+                flexShrink: 0,
+                gap: 10,
+                paddingTop: 12,
+                borderTopWidth: 1,
+                borderTopColor: colors.border,
+              }}
+            >
+              {footer}
+            </View>
+          ) : null}
         </View>
       </View>
     </Modal>
