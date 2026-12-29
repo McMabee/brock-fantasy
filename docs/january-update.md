@@ -148,11 +148,14 @@ McMabee identity. The workflow reports no change when nothing safe is removable.
 
 ## Preview and production rollout
 
-The authorized December 20 rollout uses the live Brock Supabase backend and the
-`beta` branch at https://beta.brockfantasy.ca. All ten migrations are applied,
-January creation is enabled and the email dispatcher uses the updated beta worker.
+The December 29 owner revisions are deployed from `beta` at https://beta.brockfantasy.ca
+against the approved live Brock Supabase backend. The previous January migrations and
+`20261229010000_public_january_competitions.sql` are applied. Fresh private backups preceded
+the additive migration, and all existing leagues, teams and accounts were preserved.
+Signed-in Budget/Select verification and desktop/mobile accessibility checks passed.
+January entry remains enabled and the email dispatcher retains the existing beta worker.
 Production promotion remains separate. See the [completion report](january-completion-report.md)
-for hosted acceptance, exact OUA mappings, delivery results and remaining work.
+and [owner revision release evidence](evidence/january/owner-revision-hosted-release.json).
 
 The metadata RPC is required by every league workspace. Hosted builds probe the
 protected January RPCs and refuse missing schemas or unintended anonymous access.
@@ -192,7 +195,8 @@ pnpm verify:email:hosted --allow-live --recipient <authorized-existing-user> --t
 ```
 
 The hosted manager check creates disposable accounts with activity email disabled
-and removes its leagues and accounts afterward. The email check sends a real message
+and removes their entries, memberships and accounts afterward while preserving the shared
+competitions. The email check sends a real message
 to the supplied existing recipient and retries using the same job. Keep credentials
 outside Git and use only explicitly authorized recipients.
 
@@ -219,8 +223,8 @@ New client revisions and response delays add time. Both official competitions st
 
 ## Owner revision release boundary
 
-The December 29 migration is prepared and rehearsed locally. No hosted migration, Git push, email test, or Vercel deployment is established by this implementation pass. Apply the additive migration before deploying the dependent beta UI, then verify signed-in Budget/Select entry before January 8, complete saves, leaderboard privacy and owner/admin access. The hosted verification script now removes only disposable entries and memberships, never the shared competitions, and still requires explicit live-test flags and private credentials.
+The December 29 migration is applied, the reviewed interface commit `782e7e5` is pushed to `beta`, and Vercel reached READY with the beta hostname assigned. Real hosted checks verified signed-in Budget/Select entry before January 8, roster persistence, leaderboard privacy and desktop/mobile rendering. All disposable accounts and entries were removed while the two shared competitions and every pre-existing league were preserved. No email delivery test was run for this revision. The hosted verification script requires explicit live-test flags and private credentials.
 
-Keep the previously deployed application's historical evidence separate from new local evidence. Production promotion and the PR remain with Ty. Physical-device acceptance, owner/admin MFA, the missing source projection, provider-limited OUA destination reads, default-branch cleanup activation and field performance remain release gates.
+Keep the previous release's historical evidence, the new local checks and the [new hosted verification](evidence/january/owner-revision-hosted-release.json) separate. Production promotion and the PR remain with Ty. Physical-device acceptance, owner/admin MFA, the missing source projection, provider-limited OUA destination reads, default-branch cleanup activation and field performance remain release gates.
 
 The final local revision checks passed 1,420 SQL assertions, 64 domain tests, 134 helper tests, all 24 January browser cases, the modernized varsity suite and eight signup layouts. Web/native exports and the 677 KiB gzip bundle check passed. See [sanitized owner revision evidence](evidence/january/owner-revision-verification.json).

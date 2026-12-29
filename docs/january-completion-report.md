@@ -1,10 +1,14 @@
 # January update completion and release report
 
-Owner revision implementation reviewed December 29, 2026, Toronto time · Branch: `beta`
+Owner revisions released December 29, 2026, Toronto time · Branch: `beta`
 
 ## December 29 owner revisions
 
-The current working tree implements Tarik's requested revisions. These changes and migration `20261229010000_public_january_competitions.sql` have not been applied to the hosted beta in this pass. The December 20 deployment and evidence below describe the previous release.
+Tarik's revisions are committed as `782e7e5` and deployed to [the beta](https://beta.brockfantasy.ca). Vercel deployment `dpl_81sfanvQfX8K6oqNkkRTe1N1vgAi` reached READY and received the beta hostname. Migration `20261229010000_public_january_competitions.sql` is applied to the approved shared backend. The December 20 deployment and evidence below describe the previous release.
+
+Fresh schema and data backups were verified outside Git before migration. Readback preserved all 19 existing leagues, 41 teams and 81 accounts. Exactly two additional official competitions now exist, one per format, with six periods from January 8 through February 20 and no member cap. Existing overlapping leagues remain separate.
+
+Real hosted verification passed shared entry, Budget persistence, complete ten-player Select saves, idempotency, stale revision conflicts, duplicate-athlete rejection, outsider denial and January chat restrictions. Desktop Select and mobile Budget had zero runtime errors, accessibility violations or horizontal overflow. All three disposable accounts and their entries were removed; no activity emails were sent. Anonymous sign-in, signup and participation assets returned HTTP 200, and signup served six program checkboxes. Hosted function lint reported zero errors. See [sanitized release evidence](evidence/january/owner-revision-hosted-release.json), [Select desktop](evidence/january/owner-revision-select-desktop.png) and [Budget mobile](evidence/january/owner-revision-budget-mobile.png).
 
 - One uncapped official competition per season and format, entered from separate Budget/Select dashboard tabs, with no private January creation or late entry
 - Both formats score January 8–February 20, with January 8–16 as the first week and five Sunday–Saturday weeks afterward
@@ -161,7 +165,6 @@ hosted accounts remain distinct from actual client acceptance.
 | Physical devices                 | Check touch, keyboard, zoom and Safari on actual devices; browser engines and mobile exports do not establish device acceptance                                 |
 | One source projection            | Ava Cruikshank's supplied projection has zero games and zero points; her weekly forecast remains unavailable and is not replaced with an invented captain value |
 | OUA destination availability     | Recheck 69 provider-limited pages through ordinary browsing or an approved OUA API once the rate limit clears; no missing URL mapping remains                   |
-| Owner revision beta rollout      | Apply `20261229010000_public_january_competitions.sql`, deploy the reviewed beta UI and complete hosted acceptance; current revision evidence is local          |
 | Cleanup schedule activation      | Your PR must put the workflow on the default branch, and GitHub Actions must be allowed to create PRs; it never auto-merges or approves them                    |
 | Production and field performance | Your PR/merge and final promotion remain outstanding by instruction; measure real LCP, INP and CLS after representative traffic exists                          |
 

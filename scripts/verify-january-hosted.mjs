@@ -268,7 +268,7 @@ try {
   await page.screenshot({ path: 'test-results/january-hosted/select-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${origin}/league/${budget}?tab=leaderboard`, { waitUntil: 'networkidle' });
-  await expect(page.getByText('Release shared team', { exact: true })).toBeVisible();
+  await expect(page.getByText('Release shared team', { exact: true }).last()).toBeVisible();
   const mobileAccessibility = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa'])
     .analyze();
