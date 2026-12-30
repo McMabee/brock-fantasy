@@ -15,6 +15,7 @@ export function BroadcastScoreboard({
   homeProjection,
   awayProjection,
   compact = false,
+  status,
 }: {
   home: string;
   away: string;
@@ -26,12 +27,15 @@ export function BroadcastScoreboard({
   homeProjection?: number | null | undefined;
   awayProjection?: number | null | undefined;
   compact?: boolean;
+  status?: string;
 }) {
   const s = useThemedStyles(createStyles);
   const content = (
     <View style={[s.frame, compact && { padding: 12, gap: 6 }]}>
       <View style={s.top}>
-        <View style={s.marker} />
+        {status === 'live' || status === 'active' ? (
+          <View accessibilityLabel="Live matchup" style={s.marker} />
+        ) : null}
         <Text style={s.eyebrow}>{label}</Text>
         {href ? <Text style={s.link}>Full matchup ↗</Text> : null}
       </View>
@@ -86,17 +90,16 @@ export function BroadcastScoreboard({
 }
 const createStyles = (c: ReturnType<typeof useThemeColors>) =>
   StyleSheet.create({
-    frame: { backgroundColor: c.navy, borderRadius: 16, padding: 20, overflow: 'hidden', gap: 18 },
+    frame: { backgroundColor: c.navy, borderRadius: 8, padding: 20, overflow: 'hidden', gap: 12 },
     top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     marker: { width: 7, height: 7, backgroundColor: c.red, borderRadius: 4 },
     eyebrow: {
       color: c.white,
       fontFamily: 'Inter',
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
-      letterSpacing: 1.2,
+      letterSpacing: 0,
       flex: 1,
-      textTransform: 'uppercase',
     },
     link: { color: '#C8D6FF', fontFamily: 'Inter', fontSize: 11 },
     teams: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -111,7 +114,7 @@ const createStyles = (c: ReturnType<typeof useThemeColors>) =>
     },
     middle: { alignItems: 'center', gap: 8 },
     versus: { ...heading, color: '#C8D6FF', fontSize: 16 },
-    percent: { color: c.white, fontFamily: 'Inter', fontSize: 10 },
+    percent: { color: c.white, fontFamily: 'Inter', fontSize: 12 },
     track: { height: 3, backgroundColor: '#51628D', borderRadius: 2 },
     fill: { height: 3, backgroundColor: c.red },
   });

@@ -86,7 +86,7 @@ export function PreseasonRankings() {
   const prefix = RANKING_SPORTS.find((item) => item.value === sport)?.prefix;
   return (
     <View style={{ gap: 18 }}>
-      <Text accessibilityRole="header" style={ui.title}>
+      <Text accessibilityRole="header" aria-level={2} style={ui.title}>
         Player rankings
       </Text>
       <Text style={ui.body}>

@@ -26,12 +26,10 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
         justifyContent: 'center',
       }}
     >
-      <Text accessibilityRole="header" style={{ ...heading, fontSize: 28 }}>
+      <Text accessibilityRole="header" aria-level={1} style={{ ...heading, fontSize: 28 }}>
         This screen could not load
       </Text>
-      <Text style={{ color: colors.muted }}>
-        Your confirmed picks are saved. Try reconnecting to load the latest screen.
-      </Text>
+      <Text style={{ color: colors.muted }}>Try reconnecting to load the latest screen.</Text>
       <Pressable
         accessibilityRole="button"
         onPress={() => void retry()}

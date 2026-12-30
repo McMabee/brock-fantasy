@@ -146,7 +146,11 @@ export default function AdminLeagueDirectory() {
         {page.data?.items.map((league) => (
           <Card key={league.id} style={{ gap: 15 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-              <Text accessibilityRole="header" style={[ui.label, { fontSize: 20, flexGrow: 1 }]}>
+              <Text
+                accessibilityRole="header"
+                aria-level={2}
+                style={[ui.label, { fontSize: 20, flexGrow: 1 }]}
+              >
                 {league.name}
               </Text>
               <Pill label={LEAGUE_STATUS_LABELS[league.status]!} />

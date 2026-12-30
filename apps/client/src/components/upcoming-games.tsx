@@ -7,7 +7,8 @@ import { RANKING_SPORTS } from '@/lib/player-program';
 import type { ProgramGame, ProgramGames } from '@/hooks/use-program-games';
 import { Linking, Pressable } from 'react-native';
 
-const SPORT_ICONS = { hockey: '🏒', basketball: '🏀', volleyball: '🏐' } as const;
+import { Icon } from './icon';
+import { useThemeColors } from '@/providers/theme-provider';
 
 export function ProgramGameCell({ games }: { games: ProgramGames | undefined }) {
   const ui = useUiStyles();
@@ -66,6 +67,7 @@ export function UpcomingGames({
   games: Readonly<Record<string, ProgramGames>>;
 }) {
   const ui = useUiStyles();
+  const colors = useThemeColors();
   // - Index programs once so each sport and division uses a constant time lookup
   const byProgram = new Map(competitions.map((item) => [`${item.sport}:${item.division}`, item]));
   return (
@@ -86,9 +88,7 @@ export function UpcomingGames({
             cells: [
               <ProgramGameCell key="women" games={women ? games[women.id] : undefined} />,
               <View key="sport" style={{ gap: 8, alignItems: 'center' }}>
-                <Text accessible={false} style={{ fontSize: 28 }}>
-                  {SPORT_ICONS[sport.value]}
-                </Text>
+                <Icon name={sport.value} color={colors.muted} size={24} />
                 <Text style={ui.label}>{sport.label}</Text>
               </View>,
               <ProgramGameCell key="men" games={men ? games[men.id] : undefined} />,

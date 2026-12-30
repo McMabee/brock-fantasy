@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Platform, Text, View } from 'react-native';
 import {
   eligibleJanuaryCaptains,
@@ -10,7 +10,15 @@ import {
   type JanuaryMode,
   type JanuarySelection,
 } from '@brock-fantasy/domain';
-import { ActionButton, Card, ErrorState, LoadingState, useUiStyles } from './ui';
+import {
+  ActionButton,
+  Card,
+  Disclosure,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  useUiStyles,
+} from './ui';
 import { AdminSelect } from './admin-ui';
 import { useJanuaryLeague } from '@/hooks/use-january-league';
 import { betaCommand } from '@/lib/web-api';
@@ -19,20 +27,13 @@ import { rosterSlotLabel } from '@/lib/roster-guide';
 import { useThemeColors } from '@/providers/theme-provider';
 import { useSession } from '@/providers/session-provider';
 import { JanuaryLeaderboard } from './january-leaderboard';
+import { ActionDock } from './action-dock';
 import { JanuaryPlayers } from './january-players';
 
 const slotName = (slot: string) =>
   slot.startsWith('FLEX_')
     ? `${slot.includes('_M') ? 'Men’s' : 'Women’s'} FLEX ${slot.at(-1)}`
     : rosterSlotLabel(slot);
-
-function RosterSaveBar({ children }: { children: ReactNode }) {
-  return Platform.OS === 'web' ? (
-    <div style={{ position: 'sticky', bottom: 8, zIndex: 5 }}>{children}</div>
-  ) : (
-    <View>{children}</View>
-  );
-}
 
 export function JanuaryLeague({
   leagueId,
@@ -103,10 +104,13 @@ export function JanuaryLeague({
     data?.catalog.filter((a) => a.eligible) ?? [],
   );
   const captainChoices = eligibleJanuaryCaptains(entries, data?.catalog ?? []);
-  const period = data?.periods.find((p) => p.id === data.periodId);
+  const periodIndex = data?.periods.findIndex((p) => p.id === data.periodId) ?? -1;
+  const period = data?.periods[periodIndex];
+  const previousPeriod = data?.periods[periodIndex - 1];
+  const nextPeriod = data?.periods[periodIndex + 1];
   const locked = Boolean(period && Date.parse(period.startsAt) <= Date.now());
   const next = data?.periods.find((p) => Date.parse(p.startsAt) > Date.now());
-  const editable = !locked && period?.id === next?.id;
+  const editable = Boolean(period && next && !locked && period.id === next.id);
   const markDirty = () => {
     dirty.current = true;
     setHasUnsavedChanges(true);
@@ -157,7 +161,7 @@ export function JanuaryLeague({
       setSaving(false);
     }
   };
-  const changePeriod = (id: string) => {
+  const changePeriod = (id?: string) => {
     const change = () => {
       dirty.current = false;
       setPeriodId(id);
@@ -182,6 +186,30 @@ export function JanuaryLeague({
       <ErrorState
         message={query.error ?? 'Weekly competition is unavailable'}
         onRetry={() => void query.reload()}
+      />
+    );
+  if (data.periods.length === 0)
+    return (
+      <View style={{ gap: 12 }}>
+        <EmptyState
+          title="No competition weeks available"
+          body="The competition calendar is unavailable. Try loading it again."
+        />
+        <ActionButton
+          label="Reload calendar"
+          variant="secondary"
+          onPress={() => void query.reload(true)}
+        />
+      </View>
+    );
+  if (!period && view !== 'timeline')
+    return (
+      <ErrorState
+        message="The selected week is unavailable. Try again to load the current competition calendar."
+        onRetry={() => {
+          if (periodId) changePeriod();
+          else void query.reload(true);
+        }}
       />
     );
   if (view === 'standings')
@@ -230,40 +258,54 @@ export function JanuaryLeague({
     );
   return (
     <View style={{ gap: 16 }}>
-      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        {data.periods.map((p) => (
-          <ActionButton
-            key={p.id}
-            label={`Week ${p.number}`}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+        <ActionButton
+          label="Previous"
+          accessibilityLabel="Previous week"
+          size="compact"
+          variant="secondary"
+          disabled={saving || !previousPeriod}
+          onPress={() => {
+            if (previousPeriod) changePeriod(previousPeriod.id);
+          }}
+        />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AdminSelect
+            label="Roster week"
+            compact
+            value={data.periodId}
             disabled={saving}
-            variant={p.id === data.periodId ? 'primary' : 'secondary'}
-            onPress={() => changePeriod(p.id)}
+            options={data.periods.map((p) => ({ value: p.id, label: `Week ${p.number}` }))}
+            onChange={changePeriod}
           />
-        ))}
+        </View>
+        <ActionButton
+          label="Next"
+          accessibilityLabel="Next week"
+          size="compact"
+          variant="secondary"
+          disabled={saving || !nextPeriod}
+          onPress={() => {
+            if (nextPeriod) changePeriod(nextPeriod.id);
+          }}
+        />
       </View>
       <Card
         style={{
-          gap: 14,
-          backgroundColor: colors.navy,
-          borderTopWidth: 3,
-          borderTopColor: colors.red,
+          gap: 8,
+          backgroundColor: colors.canvasSoft,
         }}
       >
-        <Text style={[ui.label, { color: '#C8D6FF', fontSize: 10, letterSpacing: 1.5 }]}>
-          WEEKLY CHALLENGE
-        </Text>
-        <Text style={[ui.title, { color: colors.white, fontSize: 30, lineHeight: 36 }]}>
+        <Text style={[ui.title, { color: colors.text, fontSize: 20, lineHeight: 26 }]}>
           {mode === 'brock_budget' ? 'Brock Budget' : 'Brock Select'} · Week {period?.number}
         </Text>
-        <Text style={[ui.body, { color: colors.white }]}>
-          {locked
-            ? 'This week is locked. These athletes earn your weekly points.'
-            : editable
-              ? 'Build your roster before the weekly lock. Athletes can also appear on other managers’ teams.'
-              : 'Rosters for this week open after the previous week locks.'}
-        </Text>
+        {!editable ? (
+          <Text style={ui.body}>
+            {locked ? 'Roster locked for this week' : 'Opens after the previous week locks'}
+          </Text>
+        ) : null}
         {period ? (
-          <Text style={[ui.label, { color: '#C8D6FF' }]}>
+          <Text style={[ui.label, { color: colors.muted }]}>
             {januaryWeekLabel(period.number, data.ruleVersion)} ·{' '}
             {new Date(period.startsAt).toLocaleDateString('en-CA', {
               timeZone: 'America/Toronto',
@@ -275,28 +317,22 @@ export function JanuaryLeague({
           </Text>
         ) : null}
         {period ? (
-          <Text style={[ui.label, { color: '#C8D6FF' }]}>
+          <Text style={[ui.label, { color: colors.muted }]}>
             Locks{' '}
             {new Date(period.startsAt).toLocaleString('en-CA', { timeZone: 'America/Toronto' })} ·
             Toronto time
           </Text>
         ) : null}
         {mode === 'brock_budget' ? (
-          <Text style={[ui.title, { color: colors.white }]}>
+          <Text style={[ui.title, { color: colors.text }]}>
             {validation.spent.toLocaleString()} / 2,000 Badger Coins · {entries.length}/8 athletes
           </Text>
         ) : (
-          <Text style={[ui.body, { color: colors.white }]}>
+          <Text style={[ui.body, { color: colors.text }]}>
             Six core athletes + two men and two women FLEX · Captain earns{' '}
             {data.ruleVersion === 'brock-january-2027.1' ? '10' : '15'}% extra
           </Text>
         )}
-        {mode === 'brock_select' && editable ? (
-          <Text style={[ui.body, { color: colors.white }]}>
-            Fill all ten positions to enable Save. The four FLEX athletes must have the lowest
-            season projections across your selected roster. A captain is optional.
-          </Text>
-        ) : null}
         {mode === 'brock_budget' ? (
           <View
             accessibilityRole="progressbar"
@@ -313,11 +349,27 @@ export function JanuaryLeague({
             />
           </View>
         ) : null}
-        <ActionButton
-          label="January league rules"
-          href="/rules?section=january"
-          variant="secondary"
-        />
+        <Disclosure label="Roster rules">
+          <Text style={[ui.body, { color: colors.text }]}>
+            {locked
+              ? 'This week is locked. These athletes earn your weekly points.'
+              : editable
+                ? 'Build your roster before the weekly lock. Athletes can also appear on other managers’ teams.'
+                : 'Rosters for this week open after the previous week locks.'}
+          </Text>
+          {mode === 'brock_select' && editable ? (
+            <Text style={[ui.body, { color: colors.text }]}>
+              Fill all ten positions to enable Save. The four FLEX athletes must have the lowest
+              season projections across your selected roster. A captain is optional.
+            </Text>
+          ) : null}
+          <ActionButton
+            label="January league rules"
+            href="/rules?section=january"
+            variant="ghost"
+            size="compact"
+          />
+        </Disclosure>
         {locked && next ? (
           <ActionButton
             label={`Prepare Week ${next.number}`}
@@ -460,9 +512,17 @@ export function JanuaryLeague({
         </View>
       ) : null}
       {view === 'roster' || view === 'players' ? (
-        <RosterSaveBar>
-          <Card style={{ gap: 10, borderWidth: 1, borderColor: colors.border }}>
-            <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
+        <ActionDock>
+          <Card surface="flat" style={{ gap: 8 }}>
+            <View
+              accessibilityLiveRegion="polite"
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                gap: 8,
+              }}
+            >
               <Text style={ui.label}>
                 {saving
                   ? 'Saving weekly roster…'
@@ -512,7 +572,7 @@ export function JanuaryLeague({
               <ErrorState message={query.error} onRetry={() => void query.reload()} />
             ) : null}
           </Card>
-        </RosterSaveBar>
+        </ActionDock>
       ) : null}
     </View>
   );

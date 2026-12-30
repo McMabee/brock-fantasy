@@ -84,7 +84,7 @@ function Section({ title, children }: { title: string; children: string }) {
   const uiStyles = useUiStyles();
   return (
     <Card style={{ gap: 12 }}>
-      <Text accessibilityRole="header" style={uiStyles.title}>
+      <Text accessibilityRole="header" aria-level={2} style={uiStyles.title}>
         {title}
       </Text>
       <Text style={uiStyles.body}>{children}</Text>

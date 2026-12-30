@@ -127,7 +127,7 @@ const cardBounds = (locator) =>
   locator.evaluate((element) => {
     for (let node = element; node; node = node.parentElement) {
       const style = getComputedStyle(node);
-      if (parseFloat(style.paddingLeft) >= 18 && parseFloat(style.borderTopWidth) > 0) {
+      if (parseFloat(style.paddingLeft) >= 16 && parseFloat(style.borderTopWidth) > 0) {
         const box = node.getBoundingClientRect();
         return { x: box.x, y: box.y, width: box.width, height: box.height };
       }
@@ -843,14 +843,14 @@ try {
     page.on('pageerror', (error) => report.errors.push(error.message));
     await page.goto(origin + '/dashboard');
     await page.getByText('Varsity League', { exact: true }).waitFor();
-    for (const width of [320, 390, 768, 1440]) {
+    for (const width of [320, 390, 640, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 1000 });
       const upcoming = page.getByRole('table', { name: 'Upcoming Brock games', exact: true });
       await upcoming.waitFor();
       await upcoming.getByText('LIVE · vs. Live Opponents', { exact: true }).waitFor();
       await upcoming.getByText('@ Next Opponents', { exact: true }).waitFor();
       const text = await upcoming.innerText();
-      assert.ok(['🏒', '🏀', '🏐'].every((icon) => text.includes(icon)));
+      assert.ok(['Hockey', 'Basketball', 'Volleyball'].every((label) => text.includes(label)));
       if (width === 1440) {
         await expect
           .poll(
@@ -874,6 +874,19 @@ try {
       assert.ok(!text.includes('2026'), 'Fixture dates omit the year');
       assert.ok(text.includes('Neutral site') && text.includes('No upcoming game scheduled'));
       await assertNoOverflow(page);
+      if (width === 320 || width === 1440) {
+        const dashboardAxe = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .analyze();
+        assert.deepEqual(
+          dashboardAxe.violations.map((item) => ({
+            id: item.id,
+            nodes: item.nodes.map((node) => node.target),
+          })),
+          [],
+          'Dashboard and notification counts remain accessible in both themes',
+        );
+      }
       await page.screenshot({
         path: path.join(output, `upcoming-${theme}-${width}.png`),
         fullPage: true,
@@ -993,7 +1006,7 @@ try {
       );
     }
     await page.goto(origin + '/players');
-    await page.getByRole('button', { name: 'Player rankings', exact: true }).click();
+    await page.getByRole('tab', { name: 'Player rankings', exact: true }).click();
     await page.getByText('Published snapshot v1', { exact: false }).waitFor();
     await page.getByRole('link', { name: 'Missing Projection', exact: true }).waitFor();
     await page
@@ -1079,10 +1092,10 @@ try {
     for (const width of [320, 1440]) {
       await page.setViewportSize({ width, height: 1000 });
       for (const [label, topic] of [
-        ['2026-27 PROJECTED FP', 'Projected fantasy points'],
-        ['CURRENT POINTS', 'Fantasy points'],
+        ['2026-27 projected FP', 'Projected fantasy points'],
+        ['Current points', 'Fantasy points'],
         ['ADP', 'Average draft position'],
-        ['NEXT GAME / LOCK', 'Game locks'],
+        ['Next game / lock', 'Game locks'],
       ]) {
         const heading = page.getByText(label, { exact: true });
         const info = heading
@@ -1359,7 +1372,7 @@ try {
         { exact: true },
       )
       .waitFor();
-    await page.getByText('🏒 Hockey 1, any position, 1/1', { exact: true }).waitFor();
+    await page.getByText('Hockey 1, any position, 1/1', { exact: true }).waitFor();
     const changeFlex = async () => {
       const starter = roster.find((entry) => entry.slot_code === 'FLEX');
       const reserve = roster.find((entry) => entry.slot_code === 'BN');

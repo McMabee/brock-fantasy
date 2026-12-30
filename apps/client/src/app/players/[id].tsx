@@ -257,10 +257,10 @@ export default function PlayerScreen() {
           <Card style={styles.playerHero}>
             <DraftPlayerPhoto
               player={{ displayName: athlete.display_name, bio: athlete.bio }}
-              size={112}
+              size={72}
               eager
             />
-            <View style={{ flex: 1, minWidth: 150, gap: 8 }}>
+            <View style={{ flex: 1, minWidth: 120, gap: 8 }}>
               <Text style={uiStyles.body}>
                 {programNames[String(athlete.bio.program)] ?? 'Brock athlete'},{' '}
                 {athlete.bio.sourcePosition ?? athlete.position}
@@ -275,22 +275,22 @@ export default function PlayerScreen() {
               <Text style={uiStyles.body}>Height, {metrics.heightLabel}</Text>
             </View>
           </Card>
-          <View style={styles.summary}>
-            <Card style={styles.metric}>
+          <Card style={styles.summary}>
+            <View style={styles.metric}>
               <View style={styles.metricHeading}>
-                <Text style={styles.metricLabel}>{BETA_SEASON} PROJECTED FP</Text>
+                <Text style={styles.metricLabel}>{BETA_SEASON} projected FP</Text>
                 <InfoButton topic="projection" />
               </View>
               <Text style={styles.metricValue}>{metrics.projectedPoints ?? '—'}</Text>
-            </Card>
-            <Card style={styles.metric}>
+            </View>
+            <View style={styles.metric}>
               <View style={styles.metricHeading}>
-                <Text style={styles.metricLabel}>CURRENT POINTS</Text>
+                <Text style={styles.metricLabel}>Current points</Text>
                 <InfoButton topic="points" />
               </View>
               <Text style={styles.metricValue}>{formatFantasyPoints(total)}</Text>
-            </Card>
-            <Card style={styles.metric}>
+            </View>
+            <View style={styles.metric}>
               <View style={styles.metricHeading}>
                 <Text style={styles.metricLabel}>ADP</Text>
                 <InfoButton topic="adp" />
@@ -303,10 +303,10 @@ export default function PlayerScreen() {
                   {adpError}
                 </Text>
               ) : null}
-            </Card>
-            <Card style={styles.metric}>
+            </View>
+            <View style={styles.metric}>
               <View style={styles.metricHeading}>
-                <Text style={styles.metricLabel}>NEXT GAME / LOCK</Text>
+                <Text style={styles.metricLabel}>Next game / lock</Text>
                 <InfoButton topic="locks" />
               </View>
               <Text style={styles.next}>
@@ -315,8 +315,8 @@ export default function PlayerScreen() {
               <Text style={styles.note}>
                 Locks at scheduled game start and unlocks when that game is marked finished.
               </Text>
-            </Card>
-          </View>
+            </View>
+          </Card>
           <PlayerTradeAction athleteId={id} leagueId={leagueId} />
           <HistoricalGameLogs athleteId={id} />
           <SectionTitle
@@ -326,13 +326,13 @@ export default function PlayerScreen() {
           {history.length ? (
             <View style={styles.seasons}>
               {[...new Set(history.map((item) => item.season_label))].map((label) => (
-                <Text
+                <ActionButton
                   key={label}
+                  label={label}
+                  size="compact"
+                  variant={season === label ? 'primary' : 'secondary'}
                   onPress={() => setSeason(label)}
-                  style={[styles.season, season === label && styles.seasonSelected]}
-                >
-                  {label}
-                </Text>
+                />
               ))}
             </View>
           ) : null}
@@ -397,8 +397,8 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       marginBottom: 20,
     },
     error: { fontFamily: 'Inter', color: colors.text, fontSize: 12, marginBottom: 12 },
-    summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 22 },
-    metric: { flex: 1, minWidth: 190, gap: 5 },
+    summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginBottom: 24 },
+    metric: { flexGrow: 1, flexBasis: 112, minWidth: 0, gap: 4 },
     metricHeading: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -406,15 +406,23 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       gap: 8,
     },
     metricLabel: {
+      flex: 1,
+      minWidth: 0,
       fontFamily: 'Inter',
       color: colors.muted,
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
-      letterSpacing: 1,
+      letterSpacing: 0,
     },
-    metricValue: { fontFamily: 'Inter', color: colors.text, fontWeight: '900', fontSize: 28 },
+    metricValue: {
+      fontFamily: 'Inter',
+      color: colors.text,
+      fontWeight: '900',
+      fontSize: 24,
+      fontVariant: ['tabular-nums'],
+    },
     next: { fontFamily: 'Inter', color: colors.text, fontWeight: '700', fontSize: 13 },
-    note: { fontFamily: 'Inter', color: colors.muted, fontSize: 10, lineHeight: 15 },
+    note: { fontFamily: 'Inter', color: colors.muted, fontSize: 12, lineHeight: 18 },
     log: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -457,16 +465,4 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       borderBottomWidth: StyleSheet.hairlineWidth,
     },
     seasons: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 8 },
-    season: {
-      fontFamily: 'Inter',
-      color: colors.text,
-      borderColor: colors.border,
-      borderWidth: 1,
-      borderRadius: 999,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      fontSize: 10,
-      fontWeight: '700',
-    },
-    seasonSelected: { borderColor: colors.red },
   });

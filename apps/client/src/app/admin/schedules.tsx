@@ -327,7 +327,7 @@ function ScheduleReview({ game, onSaved }: { game: ReviewGame; onSaved: () => Pr
   };
   return (
     <Card style={{ gap: 12 }}>
-      <Text accessibilityRole="header" style={ui.title}>
+      <Text accessibilityRole="header" aria-level={2} style={ui.title}>
         {game.program}
       </Text>
       <Text style={ui.body}>

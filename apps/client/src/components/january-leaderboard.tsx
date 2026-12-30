@@ -4,27 +4,29 @@ import { formatFantasyPoints } from '@brock-fantasy/domain';
 import { ActionButton, Card, ErrorState, LoadingState, SectionTitle, useUiStyles } from './ui';
 import { useJanuaryLeaderboard, type JanuaryStanding } from '@/hooks/use-january-leaderboard';
 import { useThemeColors } from '@/providers/theme-provider';
+import { DataTable } from './data-table';
 
 export function JanuaryTopFive({ rows }: { rows: readonly JanuaryStanding[] }) {
   const ui = useUiStyles();
   const colors = useThemeColors();
   return (
-    <Card style={{ backgroundColor: colors.navy, gap: 12 }}>
-      <Text style={[ui.label, { color: colors.white }]}>TOP 5 RANKINGS</Text>
+    <Card
+      surface="flat"
+      style={{ gap: 8, borderTopWidth: 1, borderColor: colors.border, paddingTop: 12 }}
+    >
+      <Text style={ui.label}>TOP 5 RANKINGS</Text>
       {rows.length ? (
         rows.map((row) => (
           <View key={row.id} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            <Text style={[ui.label, { color: colors.white, minWidth: 24 }]}>{row.rank}</Text>
-            <Text numberOfLines={1} style={[ui.body, { color: colors.white, flex: 1 }]}>
+            <Text style={[ui.label, { minWidth: 24 }]}>{row.rank}</Text>
+            <Text numberOfLines={1} style={[ui.body, { flex: 1 }]}>
               {row.name}
             </Text>
-            <Text style={[ui.label, { color: colors.white }]}>
-              {formatFantasyPoints(row.points)}
-            </Text>
+            <Text style={ui.label}>{formatFantasyPoints(row.points)}</Text>
           </View>
         ))
       ) : (
-        <Text style={[ui.body, { color: colors.white }]}>Rankings appear when managers enter</Text>
+        <Text style={ui.body}>Rankings appear when managers enter</Text>
       )}
     </Card>
   );
@@ -40,7 +42,6 @@ export function JanuaryLeaderboard({
   const [page, setPage] = useState(0);
   const query = useJanuaryLeaderboard(leagueId, periodId, page);
   const ui = useUiStyles();
-  const colors = useThemeColors();
   if (query.loading) return <LoadingState label="Loading leaderboard" />;
   if (!query.data)
     return (
@@ -68,38 +69,27 @@ export function JanuaryLeaderboard({
           </Text>
         </Card>
       ) : null}
-      <Card style={{ padding: 12 }}>
-        <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 8 }}>
-          <Text style={[ui.label, { width: 42 }]}>Rank</Text>
-          <Text style={[ui.label, { flex: 1 }]}>Entry</Text>
-          <Text style={ui.label}>Week / Total</Text>
-        </View>
-        {data.items.map((row) => (
-          <View
-            key={row.id}
-            style={{
-              flexDirection: 'row',
-              gap: 8,
-              alignItems: 'center',
-              paddingVertical: 12,
-              borderTopWidth: 1,
-              borderTopColor: colors.border,
-            }}
-          >
-            <Text style={[ui.label, { width: 42 }]}>{row.rank}</Text>
-            <Text style={[ui.body, { flex: 1 }]}>
-              {row.name}
-              {row.id === data.mine?.id ? ' · You' : ''}
-            </Text>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={ui.label}>{formatFantasyPoints(row.points)}</Text>
-              <Text style={ui.body}>{formatFantasyPoints(row.week_points)} week</Text>
-            </View>
-          </View>
-        ))}
-      </Card>
+      <DataTable
+        label="January leaderboard"
+        columns={[
+          { label: 'Rank', width: 40 },
+          { label: 'Entry', width: 110 },
+          { label: 'Week', width: 64, align: 'right' },
+          { label: 'Total', width: 64, align: 'right' },
+        ]}
+        rows={data.items.map((row) => ({
+          id: row.id,
+          cells: [
+            row.rank,
+            `${row.name}${row.id === data.mine?.id ? ' · You' : ''}`,
+            formatFantasyPoints(row.week_points),
+            formatFantasyPoints(row.points),
+          ],
+        }))}
+      />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <ActionButton
+          size="compact"
           label="Previous page"
           variant="secondary"
           disabled={page === 0}
@@ -107,6 +97,7 @@ export function JanuaryLeaderboard({
         />
         <Text style={ui.body}>Page {page + 1}</Text>
         <ActionButton
+          size="compact"
           label="Next page"
           variant="secondary"
           disabled={!data.hasMore}

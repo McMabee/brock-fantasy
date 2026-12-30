@@ -437,7 +437,7 @@ export default function BetaLineupScreen() {
                     return (
                       <DropZone key={guide.code} onDrop={(sourceId) => move(sourceId, guide.code)}>
                         <Card style={{ gap: 12 }}>
-                          <Text accessibilityRole="header" style={ui.title}>
+                          <Text accessibilityRole="header" aria-level={2} style={ui.title}>
                             {rosterSlotLabel(
                               guide.code,
                               leagueData.league?.rosterFormat === 'varsity',
@@ -550,7 +550,7 @@ export default function BetaLineupScreen() {
           </View>
           {dirty ? (
             <Card style={{ gap: 14, marginTop: 20 }}>
-              <Text accessibilityRole="header" style={ui.title}>
+              <Text accessibilityRole="header" aria-level={2} style={ui.title}>
                 Pending lineup changes
               </Text>
               <View accessibilityLiveRegion="polite" style={{ gap: 12 }}>

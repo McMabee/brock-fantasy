@@ -95,7 +95,7 @@ export function PlayerForecastPanel({
   return (
     <Card style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text accessibilityRole="header" style={[ui.title, { flexShrink: 1 }]}>
+        <Text accessibilityRole="header" aria-level={2} style={[ui.title, { flexShrink: 1 }]}>
           Game and period forecast
         </Text>
         <InfoButton topic="projection" />

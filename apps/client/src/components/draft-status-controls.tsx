@@ -58,7 +58,7 @@ export function DraftStatusControls({
       <View style={{ gap: 10 }}>
         {paused ? (
           <>
-            <Text accessibilityRole="header" style={styles.label}>
+            <Text accessibilityRole="header" aria-level={2} style={styles.label}>
               Draft paused
             </Text>
             <Text style={styles.body}>

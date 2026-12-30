@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, Share, Text, View } from 'react-native';
+import { Platform, Share, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { formatFantasyPoints } from '@brock-fantasy/domain';
 import {
@@ -11,6 +11,7 @@ import {
   SectionTitle,
   useUiStyles,
 } from '@/components/ui';
+import { TabList, TabPanel } from '@/components/tabs';
 import { WorkspacePanel } from '@/components/workspace-frame';
 import { LeagueSettings } from '@/components/league-settings';
 import { LeagueActivity } from '@/components/league-activity';
@@ -23,7 +24,6 @@ import { useLeague, LeagueDataContext } from '@/hooks/use-league';
 import { useLeagueProbabilities } from '@/hooks/use-league-probabilities';
 import { useRequireUser } from '@/hooks/use-route-access';
 import { useSession } from '@/providers/session-provider';
-import { useThemeColors } from '@/providers/theme-provider';
 
 const Lineup = lazy(() => import('../lineup-multisport/[leagueId]'));
 const Players = lazy(() => import('../transactions/[leagueId]'));
@@ -56,7 +56,6 @@ export default function LeagueScreen() {
   const probabilities = useLeagueProbabilities(tab === 'standings' ? id : '', league?.stateVersion);
   const { user } = useSession();
   const ui = useUiStyles();
-  const colors = useThemeColors();
   const [message, setMessage] = useState<string | null>(null);
   useEffect(() => {
     setTab(teamId ? 'roster' : tabFor(requested));
@@ -114,7 +113,7 @@ export default function LeagueScreen() {
             <Text style={[ui.body, { flex: 1 }]}>
               {league.memberCount ?? teams.length}
               {league.maxMembers == null ? '' : `/${league.maxMembers}`} managers ·{' '}
-              {january ? 'Shared selections · Weekly locks' : 'Head-to-head'} · {league.status}
+              {january ? league.status : `Head-to-head · ${league.status}`}
             </Text>
             {league.status === 'setup' && !league.officialJanuary ? (
               <>
@@ -139,168 +138,144 @@ export default function LeagueScreen() {
               {message}
             </Text>
           ) : null}
-          <View
-            accessibilityRole="tablist"
-            accessibilityLabel="League sections"
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              borderBottomWidth: 1,
-              borderBottomColor: colors.border,
-              marginBottom: 20,
-            }}
-          >
-            {(january ? JANUARY_TABS : TABS).map((value) => (
-              <View
-                key={value}
-                style={{
-                  borderBottomWidth: 3,
-                  borderBottomColor: value === tab ? colors.action : 'transparent',
-                }}
-              >
-                <Pressable
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: value === tab }}
-                  aria-selected={value === tab}
-                  style={{ minHeight: 48, paddingHorizontal: 18, justifyContent: 'center' }}
-                  onPress={() => choose(value)}
-                >
-                  <Text
-                    style={[
-                      ui.label,
-                      { color: colors.text, fontWeight: value === tab ? '800' : '500' },
-                    ]}
-                  >
-                    {value === 'matchup' && january
-                      ? 'Scores'
-                      : value[0]!.toUpperCase() + value.slice(1)}
-                  </Text>
-                </Pressable>
-              </View>
-            ))}
-          </View>
-          <Suspense fallback={<LoadingState label={`Opening ${tab}`} rows={3} />}>
-            <LeagueDataContext.Provider value={data}>
-              <WorkspacePanel>
-                {january && tab !== 'league' ? (
-                  <JanuaryLeague
-                    leagueId={id}
-                    mode={january}
-                    view={
-                      tab === 'players' ? 'players' : tab === 'leaderboard' ? 'standings' : 'roster'
-                    }
-                  />
-                ) : null}
-                {!january && tab === 'roster' ? (
-                  <View style={{ gap: 16 }}>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                      {teams.map((team) => (
-                        <ActionButton
-                          key={team.id}
-                          label={team.name}
-                          variant={
-                            (viewedTeamId ?? data.myTeamId) === team.id ? 'primary' : 'secondary'
-                          }
-                          onPress={() => setViewedTeamId(team.id)}
-                        />
-                      ))}
-                    </View>
-                    {(!viewedTeamId || viewedTeamId === data.myTeamId) &&
-                    league.playerPoolId &&
-                    data.draftStatus === 'complete' ? (
-                      <Lineup />
-                    ) : (
-                      <LeagueRoster
-                        entries={data.roster}
-                        poolId={league.playerPoolId}
-                        editable={!viewedTeamId || viewedTeamId === data.myTeamId}
-                        leagueId={id}
-                        betaLeague={Boolean(league.playerPoolId)}
-                        varsity={league.rosterFormat === 'varsity'}
-                        teamName={
-                          teamNames.get(viewedTeamId ?? data.myTeamId ?? '') ?? 'Your roster'
-                        }
-                      />
-                    )}
-                  </View>
-                ) : null}
-                {!january && tab === 'matchup' ? <Matchup /> : null}
-                {!january && tab === 'players' ? <Players /> : null}
-                {!january && tab === 'standings' ? (
-                  <View style={{ gap: 18 }}>
-                    <SectionTitle
-                      title="League standings"
-                      detail="Win percentage · Head-to-head · Points for"
-                    />
-                    <Card>
-                      <View
-                        style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}
-                      >
-                        <Text style={ui.label}>Team · Record · Points</Text>
-                        <Text style={ui.label}>Playoff %</Text>
-                      </View>
-                      {data.standings.map((row) => (
-                        <View
-                          key={row.fantasyTeamId}
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 12,
-                            paddingVertical: 12,
-                          }}
-                        >
-                          <Text style={ui.title}>{row.rank}</Text>
-                          <View style={{ flex: 1 }}>
-                            <ActionButton
-                              label={teamNames.get(row.fantasyTeamId) ?? 'Team'}
-                              variant="ghost"
-                              href={`/league/${id}/teams/${row.fantasyTeamId}`}
-                            />
-                          </View>
-                          <Text style={ui.body}>
-                            {row.wins}–{row.losses}–{row.ties}
-                          </Text>
-                          <Text style={ui.title}>{formatFantasyPoints(row.pointsFor)}</Text>
-                          <Text style={ui.label}>
-                            {probabilities?.available
-                              ? `${Math.round((probabilities.playoff[row.fantasyTeamId] ?? 0) * 100)}%`
-                              : '—'}
-                          </Text>
-                        </View>
-                      ))}
-                    </Card>
-                    <Text style={ui.body}>
-                      Playoff chance ·{' '}
-                      {probabilities?.available
-                        ? 'Estimated from 10,000 outcomes using current projections and remaining matchups'
-                        : (probabilities?.reason ?? 'Estimates are loading')}
-                    </Text>
-                    <PlayoffBracket
+          <TabList
+            id="league-sections"
+            label="League sections"
+            selected={tab}
+            onChange={choose}
+            options={(january ? JANUARY_TABS : TABS).map((value) => ({
+              value,
+              label: value[0]!.toUpperCase() + value.slice(1),
+            }))}
+          />
+          <TabPanel id="league-sections" selected={tab}>
+            <Suspense fallback={<LoadingState label={`Opening ${tab}`} rows={3} />}>
+              <LeagueDataContext.Provider value={data}>
+                <WorkspacePanel>
+                  {january && tab !== 'league' ? (
+                    <JanuaryLeague
                       leagueId={id}
-                      matchups={data.matchups}
-                      teams={teams}
-                      standings={data.standings}
+                      mode={january}
+                      view={
+                        tab === 'players'
+                          ? 'players'
+                          : tab === 'leaderboard'
+                            ? 'standings'
+                            : 'roster'
+                      }
                     />
-                  </View>
-                ) : null}
-                {!january && tab === 'chat' ? (
-                  <LeagueChat leagueId={id} initialRecipient={recipient} />
-                ) : null}
-                {tab === 'league' ? (
-                  <View style={{ gap: 24 }}>
-                    <SectionTitle title="Season timeline" />
-                    {january ? (
-                      <JanuaryLeague leagueId={id} mode={january} view="timeline" />
-                    ) : (
-                      <LeagueSchedule key={id} data={data} />
-                    )}
-                    <LeagueActivity leagueId={id} />
-                    <LeagueSettings data={data} />
-                  </View>
-                ) : null}
-              </WorkspacePanel>
-            </LeagueDataContext.Provider>
-          </Suspense>
+                  ) : null}
+                  {!january && tab === 'roster' ? (
+                    <View style={{ gap: 16 }}>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                        {teams.map((team) => (
+                          <ActionButton
+                            key={team.id}
+                            label={team.name}
+                            variant={
+                              (viewedTeamId ?? data.myTeamId) === team.id ? 'primary' : 'secondary'
+                            }
+                            onPress={() => setViewedTeamId(team.id)}
+                          />
+                        ))}
+                      </View>
+                      {(!viewedTeamId || viewedTeamId === data.myTeamId) &&
+                      league.playerPoolId &&
+                      data.draftStatus === 'complete' ? (
+                        <Lineup />
+                      ) : (
+                        <LeagueRoster
+                          entries={data.roster}
+                          poolId={league.playerPoolId}
+                          editable={!viewedTeamId || viewedTeamId === data.myTeamId}
+                          leagueId={id}
+                          betaLeague={Boolean(league.playerPoolId)}
+                          varsity={league.rosterFormat === 'varsity'}
+                          teamName={
+                            teamNames.get(viewedTeamId ?? data.myTeamId ?? '') ?? 'Your roster'
+                          }
+                        />
+                      )}
+                    </View>
+                  ) : null}
+                  {!january && tab === 'matchup' ? <Matchup /> : null}
+                  {!january && tab === 'players' ? <Players /> : null}
+                  {!january && tab === 'standings' ? (
+                    <View style={{ gap: 18 }}>
+                      <SectionTitle
+                        title="League standings"
+                        detail="Win percentage · Head-to-head · Points for"
+                      />
+                      <Card>
+                        <View
+                          style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}
+                        >
+                          <Text style={ui.label}>Team · Record · Points</Text>
+                          <Text style={ui.label}>Playoff %</Text>
+                        </View>
+                        {data.standings.map((row) => (
+                          <View
+                            key={row.fantasyTeamId}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 12,
+                              paddingVertical: 12,
+                            }}
+                          >
+                            <Text style={ui.title}>{row.rank}</Text>
+                            <View style={{ flex: 1 }}>
+                              <ActionButton
+                                label={teamNames.get(row.fantasyTeamId) ?? 'Team'}
+                                variant="ghost"
+                                href={`/league/${id}/teams/${row.fantasyTeamId}`}
+                              />
+                            </View>
+                            <Text style={ui.body}>
+                              {row.wins}–{row.losses}–{row.ties}
+                            </Text>
+                            <Text style={ui.title}>{formatFantasyPoints(row.pointsFor)}</Text>
+                            <Text style={ui.label}>
+                              {probabilities?.available
+                                ? `${Math.round((probabilities.playoff[row.fantasyTeamId] ?? 0) * 100)}%`
+                                : '—'}
+                            </Text>
+                          </View>
+                        ))}
+                      </Card>
+                      <Text style={ui.body}>
+                        Playoff chance ·{' '}
+                        {probabilities?.available
+                          ? 'Estimated from 10,000 outcomes using current projections and remaining matchups'
+                          : (probabilities?.reason ?? 'Estimates are loading')}
+                      </Text>
+                      <PlayoffBracket
+                        leagueId={id}
+                        matchups={data.matchups}
+                        teams={teams}
+                        standings={data.standings}
+                      />
+                    </View>
+                  ) : null}
+                  {!january && tab === 'chat' ? (
+                    <LeagueChat leagueId={id} initialRecipient={recipient} />
+                  ) : null}
+                  {tab === 'league' ? (
+                    <View style={{ gap: 24 }}>
+                      <SectionTitle title="Season timeline" />
+                      {january ? (
+                        <JanuaryLeague leagueId={id} mode={january} view="timeline" />
+                      ) : (
+                        <LeagueSchedule key={id} data={data} />
+                      )}
+                      <LeagueActivity leagueId={id} />
+                      <LeagueSettings data={data} />
+                    </View>
+                  ) : null}
+                </WorkspacePanel>
+              </LeagueDataContext.Provider>
+            </Suspense>
+          </TabPanel>
         </>
       )}
     </AppShell>

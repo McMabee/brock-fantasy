@@ -56,7 +56,7 @@ export function ParticipantDirectory({
   );
   return (
     <Card style={{ gap: 12 }}>
-      <Text accessibilityRole="header" style={ui.title}>
+      <Text accessibilityRole="header" aria-level={2} style={ui.title}>
         Participants ({participants.length})
       </Text>
       <TextInput

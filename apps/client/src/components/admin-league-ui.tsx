@@ -18,7 +18,7 @@ export function LeagueChoices({
   const colors = useThemeColors();
   return (
     <View style={{ gap: 8 }}>
-      <Text accessibilityRole="header" style={ui.title}>
+      <Text accessibilityRole="header" aria-level={2} style={ui.title}>
         {label}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -97,7 +97,7 @@ export function LeagueMultiChoices({
   const colors = useThemeColors();
   return (
     <View style={{ gap: 8 }}>
-      <Text accessibilityRole="header" style={ui.title}>
+      <Text accessibilityRole="header" aria-level={2} style={ui.title}>
         {label}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

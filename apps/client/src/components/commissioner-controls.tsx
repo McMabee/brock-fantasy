@@ -413,7 +413,7 @@ export function CommissionerControls({
       {authorized && leagueData.league ? (
         <>
           <Card style={styles.card}>
-            <Text accessibilityRole="header" style={styles.title}>
+            <Text accessibilityRole="header" aria-level={2} style={styles.title}>
               Delete league
             </Text>
             <Text style={uiStyles.body}>
@@ -425,7 +425,7 @@ export function CommissionerControls({
             </Text>
             {deletion?.leagueId === leagueId ? (
               <>
-                <Text accessibilityRole="header" style={styles.title}>
+                <Text accessibilityRole="header" aria-level={2} style={styles.title}>
                   Confirm league deletion
                 </Text>
                 <View style={styles.field}>

@@ -27,7 +27,7 @@ export function DashboardLeagueCard({
   const drafting = league.draft && ['active', 'scheduled', 'paused'].includes(league.draft.status);
   const record = score?.record;
   return (
-    <Card style={{ gap: 18, padding: 24 }}>
+    <Card style={{ gap: 16 }}>
       <View style={{ gap: 8 }}>
         <Pill
           label={
@@ -39,7 +39,7 @@ export function DashboardLeagueCard({
           }
           tone="info"
         />
-        <Text style={{ ...heading, fontSize: 28, color: colors.text }}>{league.name}</Text>
+        <Text style={{ ...heading, fontSize: 24, color: colors.text }}>{league.name}</Text>
         <Text style={ui.body}>
           {january
             ? league.leagueMode === 'brock_budget'
@@ -74,6 +74,8 @@ export function DashboardLeagueCard({
             homeProjection={estimate?.homeProjection}
             awayProjection={estimate?.awayProjection}
             probability={estimate?.home ?? null}
+            status={score.status}
+            compact
             label={`Week ${score.period} · ${score.status}`}
             href={`/league/${league.id}?tab=matchup`}
           />
@@ -82,10 +84,12 @@ export function DashboardLeagueCard({
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <ActionButton
+          size="compact"
           label={drafting ? 'Enter draft' : 'Roster'}
           href={drafting ? `/draft/${league.draft!.id}` : `/league/${league.id}?tab=roster`}
         />
         <ActionButton
+          size="compact"
           label={january ? 'Leaderboard' : 'League'}
           href={`/league/${league.id}?tab=${january ? 'leaderboard' : 'league'}`}
           variant="secondary"

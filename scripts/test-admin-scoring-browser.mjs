@@ -287,7 +287,7 @@ try {
         .waitFor();
       await page.screenshot({ path: path.join(output, `published-${theme}-${width}.png`) });
       await page.goto(origin + '/players/' + athleteId);
-      await page.getByText('CURRENT POINTS', { exact: true }).waitFor();
+      await page.getByText('Current points', { exact: true }).waitFor();
       await page.getByText('20.0', { exact: true }).first().waitFor();
       await page.screenshot({ path: path.join(output, `player-${theme}-${width}.png`) });
       await context.close();

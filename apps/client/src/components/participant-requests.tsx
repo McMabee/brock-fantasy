@@ -172,7 +172,7 @@ export function ParticipantRequests({ enabled }: { enabled: boolean }) {
   return (
     <View style={{ gap: 16 }}>
       <Card style={{ gap: 12 }}>
-        <Text accessibilityRole="header" style={ui.title}>
+        <Text accessibilityRole="header" aria-level={2} style={ui.title}>
           Confirmation requests
         </Text>
         <AdminSelect

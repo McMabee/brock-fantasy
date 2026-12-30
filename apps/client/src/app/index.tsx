@@ -39,12 +39,12 @@ export default function HomeScreen() {
     <AppShell>
       <View style={styles.hero}>
         <Pill label="2026–27 SEASON" tone="positive" />
-        <Text accessibilityRole="header" style={styles.title}>
-          Fantasy competition{`\n`}for Brock Badgers.
+        <Text accessibilityRole="header" aria-level={1} style={styles.title}>
+          Fantasy sports for Brock Badgers
         </Text>
         <Text style={styles.body}>
-          Build a private league, draft verified varsity athletes, and follow audited fantasy
-          scoring across Brock programs.
+          Draft Brock varsity athletes and manage your team across hockey, basketball and
+          volleyball.
         </Text>
         <View style={styles.actions}>
           <ActionButton
@@ -117,8 +117,8 @@ export default function HomeScreen() {
 
 const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
   StyleSheet.create({
-    hero: { paddingVertical: 48, maxWidth: 750 },
-    title: { ...heading, fontSize: 52, lineHeight: 56, marginTop: 18, color: colors.text },
+    hero: { paddingVertical: 24, maxWidth: 750 },
+    title: { ...heading, fontSize: 36, lineHeight: 42, marginTop: 18, color: colors.text },
     body: {
       fontFamily: 'Inter',
       color: colors.muted,

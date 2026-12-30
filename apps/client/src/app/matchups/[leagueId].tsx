@@ -149,6 +149,7 @@ export default function MatchupsScreen() {
           <>
             <BroadcastScoreboard
               compact={embedded}
+              status={current.status}
               home={names.get(current.homeTeamId) ?? 'Home'}
               away={names.get(current.awayTeamId) ?? 'Away'}
               homePoints={current.homePoints}

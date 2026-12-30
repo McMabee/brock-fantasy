@@ -78,7 +78,7 @@ export function DraftPlayerPanel({
               <ScrollView contentContainerStyle={{ gap: 14 }}>
                 <ActionButton label="Close player details" onPress={onClose} variant="secondary" />
                 <DraftPlayerPhoto player={player} size={140} eager />
-                <Text accessibilityRole="header" style={styles.name}>
+                <Text accessibilityRole="header" aria-level={2} style={styles.name}>
                   {player.displayName}
                 </Text>
                 <AthleteStatus athleteId={player.id} />

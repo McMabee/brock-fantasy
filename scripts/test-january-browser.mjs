@@ -1,4 +1,4 @@
-/* global document, innerWidth */
+/* global document, innerWidth, getComputedStyle */
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -140,9 +140,11 @@ try {
         commands = [],
         requests = [],
         messages = [],
+        notificationRows = [],
         publicJoined = false,
         forecastAvailable = false,
-        saveConflict = false;
+        saveConflict = false,
+        calendarState = 'ready';
       let savedReadGate = null;
       const preferences = Object.fromEntries(
         ['trades', 'waivers', 'matchups', 'drafts', 'games', 'athletes', 'messages', 'rosters'].map(
@@ -247,15 +249,25 @@ try {
           if (resource === 'get_january_league') {
             if (savedReadGate) await savedReadGate;
             return reply({
-              periodId: args.p_period_id ?? periods[0].id,
+              periodId: calendarState === 'missing' ? id(700) : (args.p_period_id ?? periods[0].id),
               myTeamId: id(10),
-              periods,
+              periods: calendarState === 'empty' ? [] : periods,
               catalog: [
                 ...players,
                 { ...players[0], id: id(999), name: 'Unavailable teammate', eligible: false },
               ],
               ruleVersion: 'brock-january-2027.2',
-              roster: saved,
+              roster:
+                calendarState === 'empty'
+                  ? {
+                      id: id(50),
+                      revision: 1,
+                      captainId: null,
+                      requestedCaptainId: null,
+                      lockedAt: null,
+                      entries: [{ athleteId: players[0].id, slot: 'VB_HT' }],
+                    }
+                  : saved,
               carryover: null,
               standings: teams.map((t, i) => ({ ...t, points: 120 - i * 10, week_points: 20 - i })),
             });
@@ -280,8 +292,25 @@ try {
           }
           if (resource === 'get_direct_conversation')
             return reply({ members: [{ id: id(2), name: 'Manager Two', unread: 1 }], messages });
+          if (resource === 'chat_messages')
+            return reply([
+              {
+                id: id(73),
+                author_id: id(2),
+                body: 'See you in the stands',
+                created_at: stamp,
+                author: { display_name: 'Manager Two' },
+              },
+              {
+                id: id(72),
+                author_id: id(1),
+                body: 'Welcome to the league',
+                created_at: stamp,
+                author: { display_name: 'Manager One' },
+              },
+            ]);
           if (resource === 'get_notification_snapshot')
-            return reply({ notifications: [], unreadCount: 0 });
+            return reply({ notifications: notificationRows, unreadCount: notificationRows.length });
           if (resource === 'get_my_participation')
             return reply({ role: 'none', programs: [], revision: 1, displayName: 'Manager One' });
           if (resource === 'get_activity_email_preferences') return reply(preferences);
@@ -497,7 +526,68 @@ try {
         1,
         'one metadata request per workspace load',
       );
-      const selectors = page.getByRole('combobox');
+      if (width === 390) {
+        const savesBeforeCalendarFailure = commands.filter(
+          (command) => command.name === 'save_january_roster',
+        ).length;
+        calendarState = 'empty';
+        await go(`${origin}/league/${id(2)}`);
+        await expect(
+          page.getByText('No competition weeks available', { exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole('button', { name: 'Save weekly roster', exact: true }),
+        ).toHaveCount(0);
+        await expect(page.getByRole('combobox', { name: 'Roster week', exact: true })).toHaveCount(
+          0,
+        );
+        await expect(page.getByRole('region', { name: 'Roster actions', exact: true })).toHaveCount(
+          0,
+        );
+        const emptyCalendarShot = `${output}/${theme}-${width}-empty-calendar.png`;
+        await page.screenshot({ path: emptyCalendarShot, fullPage: true });
+        report.screenshots.push(emptyCalendarShot);
+        calendarState = 'ready';
+        await page.getByRole('button', { name: 'Reload calendar', exact: true }).click();
+        await expect(page.getByText('Brock Budget · Week 1', { exact: true })).toBeVisible();
+        calendarState = 'missing';
+        await page
+          .getByRole('combobox', { name: 'Roster week', exact: true })
+          .selectOption(periods[1].id);
+        await expect(page.getByRole('alert')).toContainText('The selected week is unavailable');
+        const missingWeekShot = `${output}/${theme}-${width}-missing-week.png`;
+        await page.screenshot({ path: missingWeekShot, fullPage: true });
+        report.screenshots.push(missingWeekShot);
+        await expect(
+          page.getByRole('button', { name: 'Save weekly roster', exact: true }),
+        ).toHaveCount(0);
+        assert.equal(
+          commands.filter((command) => command.name === 'save_january_roster').length,
+          savesBeforeCalendarFailure,
+          'Unavailable calendar states never submit a roster',
+        );
+        calendarState = 'ready';
+        await page.getByRole('button', { name: 'Try again', exact: true }).click();
+        await expect(page.getByText('Brock Budget · Week 1', { exact: true })).toBeVisible();
+      }
+      const weekControl = page.getByRole('combobox', { name: 'Roster week', exact: true });
+      assert.ok(
+        (await weekControl.boundingBox()).width >= 96,
+        'The selected week remains readable on narrow phones',
+      );
+      const rosterRules = page.locator('summary').filter({ hasText: /^Roster rules$/ });
+      await rosterRules.focus();
+      await rosterRules.press('Enter');
+      await expect(
+        page.getByRole('link', { name: 'January league rules', exact: true }),
+      ).toBeVisible();
+      await rosterRules.press('Enter');
+      await expect(
+        page.getByRole('link', { name: 'January league rules', exact: true }),
+      ).toHaveCount(0);
+      const selectors = page
+        .locator('select')
+        .filter({ hasNot: page.locator('option', { hasText: /^Week \d+$/ }) });
       await selectors.first().selectOption(players[0].id);
       await expect(selectors.nth(1).locator(`option[value="${players[0].id}"]`)).toHaveCount(0);
       await page.getByRole('button', { name: 'Save weekly roster', exact: true }).click();
@@ -510,7 +600,12 @@ try {
       await page.getByRole('textbox', { name: 'Search January players' }).fill(players[0].name);
       await expect(page.getByRole('button', { name: 'Remove', exact: true })).toBeVisible();
       await page.getByRole('tab', { name: 'Roster', exact: true }).click();
-      await expect(page.getByRole('combobox').first()).toHaveValue(players[0].id);
+      await expect(
+        page
+          .locator('select')
+          .filter({ hasNot: page.locator('option', { hasText: /^Week \d+$/ }) })
+          .first(),
+      ).toHaveValue(players[0].id);
       await page.getByRole('tab', { name: 'Leaderboard', exact: true }).click();
       await expect(page.getByText('TOP 5 RANKINGS', { exact: true })).toBeVisible();
       await expect(page.getByText('2,000 entrants', { exact: false })).toBeVisible();
@@ -519,8 +614,21 @@ try {
       await page.getByLabel('Leaderboard week', { exact: true }).selectOption(periods[1].id);
       await expect(page.getByText('Page 1', { exact: true })).toBeVisible();
       await page.getByRole('tab', { name: 'Roster', exact: true }).click();
-      await page.getByRole('button', { name: 'Week 1', exact: true }).click();
+      await page
+        .getByRole('combobox', { name: 'Roster week', exact: true })
+        .selectOption(periods[0].id);
 
+      const dock = page.getByRole('region', { name: 'Roster actions', exact: true });
+      const dockBox = await dock.boundingBox();
+      const mainBox = await page.locator('[data-bf-scroll]').boundingBox();
+      assert.ok(
+        dockBox && mainBox && mainBox.y + mainBox.height <= dockBox.y + 1,
+        'Roster action row reserves space outside scrolling content',
+      );
+      const selectedTab = page.getByRole('tab', { name: 'Roster', exact: true });
+      assert.equal(await selectedTab.getAttribute('tabindex'), '0');
+      const panelId = await selectedTab.getAttribute('aria-controls');
+      await expect(page.locator(`[id="${panelId}"]`)).toBeVisible();
       const shot = `${output}/${theme}-${width}-roster.png`;
       await page.getByRole('tab', { name: 'Roster', exact: true }).scrollIntoViewIfNeeded();
       await page.screenshot({ path: shot, fullPage: true });
@@ -541,16 +649,32 @@ try {
       ).toBeInViewport();
       await expect(page.getByText('No saved roster yet', { exact: true })).toBeVisible();
       for (const [slot, athlete] of [0, 2, 3, 5, 6, 7, 8, 10, 9, 11].entries()) {
-        await page.getByRole('combobox').nth(slot).selectOption(players[athlete].id);
+        await page
+          .locator('select')
+          .filter({ hasNot: page.locator('option', { hasText: /^Week \d+$/ }) })
+          .nth(slot)
+          .selectOption(players[athlete].id);
         await expect(
           page.getByRole('link', { name: `View ${players[athlete].name}`, exact: true }),
         ).toBeVisible();
       }
       await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
       if (width === 390) {
-        await page.getByRole('combobox').nth(8).selectOption('');
-        await page.getByRole('combobox').nth(2).selectOption(players[9].id);
-        await page.getByRole('combobox').nth(8).selectOption(players[4].id);
+        await page
+          .locator('select')
+          .filter({ hasNot: page.locator('option', { hasText: /^Week \d+$/ }) })
+          .nth(8)
+          .selectOption('');
+        await page
+          .locator('select')
+          .filter({ hasNot: page.locator('option', { hasText: /^Week \d+$/ }) })
+          .nth(2)
+          .selectOption(players[9].id);
+        await page
+          .locator('select')
+          .filter({ hasNot: page.locator('option', { hasText: /^Week \d+$/ }) })
+          .nth(8)
+          .selectOption(players[4].id);
         await expect(
           page.getByRole('button', { name: 'Save weekly roster', exact: true }),
         ).toBeDisabled();
@@ -560,9 +684,21 @@ try {
             { exact: true },
           ),
         ).toBeInViewport();
-        await page.getByRole('combobox').nth(8).selectOption('');
-        await page.getByRole('combobox').nth(2).selectOption(players[3].id);
-        await page.getByRole('combobox').nth(8).selectOption(players[9].id);
+        await page
+          .locator('select')
+          .filter({ hasNot: page.locator('option', { hasText: /^Week \d+$/ }) })
+          .nth(8)
+          .selectOption('');
+        await page
+          .locator('select')
+          .filter({ hasNot: page.locator('option', { hasText: /^Week \d+$/ }) })
+          .nth(2)
+          .selectOption(players[3].id);
+        await page
+          .locator('select')
+          .filter({ hasNot: page.locator('option', { hasText: /^Week \d+$/ }) })
+          .nth(8)
+          .selectOption(players[9].id);
       }
       await page.getByLabel('Team captain · 7th Man').selectOption(players[8].id);
       let releaseSavedRead;
@@ -608,6 +744,17 @@ try {
       await go(`${origin}/dashboard`);
       await page.getByRole('tab', { name: 'Brock Budget', exact: true }).click();
       await expect(page.getByText('550.5 points · 16th', { exact: true })).toBeVisible();
+      const budgetShot = `${output}/${theme}-${width}-budget-dashboard.png`;
+      await page.screenshot({ path: budgetShot, fullPage: true });
+      report.screenshots.push(budgetShot);
+      await page.getByRole('tab', { name: 'Brock Select', exact: true }).click();
+      await expect(
+        page.getByRole('button', { name: 'Enter Brock Select', exact: true }),
+      ).toBeVisible();
+      const selectShot = `${output}/${theme}-${width}-select-dashboard.png`;
+      await page.screenshot({ path: selectShot, fullPage: true });
+      report.screenshots.push(selectShot);
+      await page.getByRole('tab', { name: 'Brock Budget', exact: true }).click();
       await page.getByLabel('January fantasy team name', { exact: true }).fill('Public entry');
       await page.getByRole('button', { name: 'Enter Brock Budget', exact: true }).click();
       await expect(page.getByText('Brock Budget · Week 1', { exact: true })).toBeVisible();
@@ -631,18 +778,153 @@ try {
       await page.getByLabel('Transaction type', { exact: true }).selectOption('add_drop');
       await go(`${origin}/league/${id(2)}?tab=roster`);
       await page.getByRole('tab', { name: 'Chat', exact: true }).click();
+      await expect(page.getByRole('button', { name: /^Message actions for/ })).toHaveCount(1);
+      await expect(page.getByRole('menuitem')).toHaveCount(0);
+      const leagueMessageActions = page.getByRole('button', {
+        name: 'Message actions for Manager Two',
+        exact: true,
+      });
+      await leagueMessageActions.click();
+      const leagueTriggerBox = await leagueMessageActions.boundingBox();
+      const leagueMenuBox = await page
+        .getByRole('menu', { name: 'Message actions for Manager Two', exact: true })
+        .boundingBox();
+      assert.ok(
+        leagueTriggerBox &&
+          leagueMenuBox &&
+          Math.abs(
+            leagueMenuBox.x + leagueMenuBox.width - leagueTriggerBox.x - leagueTriggerBox.width,
+          ) <= 1,
+        'Message menu opens beside its timestamp',
+      );
+      const leagueChatShot = `${output}/${theme}-${width}-league-chat-menu.png`;
+      await page.screenshot({ path: leagueChatShot, fullPage: true });
+      report.screenshots.push(leagueChatShot);
+      await page.getByRole('menuitem', { name: 'Report', exact: true }).click();
+      await expect
+        .poll(() => commands.filter((c) => c.name === 'report_chat_message').length)
+        .toBe(1);
+      assert.equal(
+        commands.find((c) => c.name === 'report_chat_message').args.p_message_id,
+        id(73),
+      );
+      messages.push({
+        id: id(74),
+        sender_id: id(2),
+        body: 'Are you coming to the game?',
+        created_at: stamp,
+      });
       await page.getByLabel('Conversation', { exact: true }).selectOption(id(2));
+      const messageField = page.getByRole('textbox', { name: 'Direct message', exact: true });
+      const messageActions = page.getByRole('button', {
+        name: 'Message actions for Manager Two',
+        exact: true,
+      });
+      const messageMenu = page.getByRole('menu', {
+        name: 'Message actions for Manager Two',
+        exact: true,
+      });
+      const reportMessage = page.getByRole('menuitem', { name: 'Report', exact: true });
+      const muteManager = page.getByRole('menuitem', { name: 'Mute', exact: true });
+      await expect(messageActions).toHaveCount(1);
+      await expect(messageMenu).toBeHidden();
+      await messageActions.focus();
+      await messageActions.press('ArrowDown');
+      await expect(reportMessage).toBeFocused();
+      await reportMessage.press('ArrowDown');
+      await expect(muteManager).toBeFocused();
+      await muteManager.press('Home');
+      await expect(reportMessage).toBeFocused();
+      await reportMessage.press('End');
+      await expect(muteManager).toBeFocused();
+      await muteManager.press('Escape');
+      await expect(messageMenu).toBeHidden();
+      await expect(messageActions).toBeFocused();
+      await messageActions.click();
+      await expect(messageMenu).toBeVisible();
+      const menuBox = await messageMenu.boundingBox();
+      assert.ok(
+        menuBox &&
+          menuBox.x >= 0 &&
+          menuBox.x + menuBox.width <= width &&
+          menuBox.y >= 0 &&
+          menuBox.y + menuBox.height <= 1000,
+        'Message options stay inside the viewport',
+      );
+      const chatShot = `${output}/${theme}-${width}-chat-menu.png`;
+      await page.screenshot({ path: chatShot, fullPage: true });
+      report.screenshots.push(chatShot);
+      const chatAxe = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+        .analyze();
+      report.accessibility.push({
+        theme,
+        width,
+        screen: 'chat-menu',
+        violations: chatAxe.violations,
+      });
+      assert.deepEqual(
+        chatAxe.violations.map((v) => v.id),
+        [],
+      );
+      await messageActions.click();
+      await expect(messageMenu).toBeHidden();
+      await messageActions.click();
+      await page.getByRole('heading', { name: 'Chat', exact: true }).click();
+      await expect(messageMenu).toBeHidden();
+      await messageField.click();
+      await expect(messageField).toBeFocused();
+      await messageActions.focus();
+      await messageActions.press('ArrowUp');
+      await expect(muteManager).toBeFocused();
+      await muteManager.press('Tab');
+      await expect(messageMenu).toBeHidden();
+      await expect(messageField).toBeFocused();
+      await messageActions.click();
+      await reportMessage.click();
+      await expect
+        .poll(() => commands.filter((c) => c.name === 'report_direct_message').length)
+        .toBe(1);
+      assert.equal(
+        commands.find((c) => c.name === 'report_direct_message').args.p_message_id,
+        id(74),
+      );
+      await expect(messageMenu).toBeHidden();
+      await expect(messageActions).toBeFocused();
+      await messageActions.click();
+      await muteManager.click();
+      await expect.poll(() => commands.filter((c) => c.name === 'mute_chat_user').length).toBe(1);
+      assert.equal(commands.find((c) => c.name === 'mute_chat_user').args.p_muted_user_id, id(2));
+      const fieldLayout = await messageField.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          top: parseFloat(style.paddingTop),
+          bottom: parseFloat(style.paddingBottom),
+          height: element.clientHeight,
+          line: parseFloat(style.lineHeight),
+        };
+      });
+      assert.equal(fieldLayout.top, fieldLayout.bottom, 'Composer has balanced vertical padding');
+      assert.ok(
+        fieldLayout.top >= 12 &&
+          fieldLayout.height >= fieldLayout.line + fieldLayout.top + fieldLayout.bottom,
+        'Composer text clears its borders',
+      );
       await page.getByRole('textbox', { name: /message/i }).fill('Meet you at the game');
       await page.getByRole('button', { name: /^Send/ }).click();
       await expect(page.getByText('Meet you at the game', { exact: true })).toBeVisible();
       assert.ok(
         commands.some((c) => c.name === 'post_direct_message' && c.args.p_recipient_id === id(2)),
       );
+      await expect(page.getByRole('button', { name: /^Message actions for/ })).toHaveCount(1);
       await page.getByRole('tab', { name: 'Roster', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Save lineup', exact: true })).toBeVisible();
       if (width === 1440) {
         await page.getByRole('tab', { name: 'Roster', exact: true }).scrollIntoViewIfNeeded();
-        const positions = await page.getByRole('combobox').all();
+        const positions = await page
+          .locator('select')
+          .filter({ hasNot: page.locator('option', { hasText: /^Week \d+$/ }) })
+          .all();
         assert.equal(positions.length, 10);
         for (const control of positions) {
           const box = await control.boundingBox();
@@ -742,6 +1024,78 @@ try {
         await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
         false,
         'no page-level horizontal overflow',
+      );
+      notificationRows = [
+        'trade',
+        'waiver',
+        'matchup',
+        'game',
+        'draft',
+        'athlete',
+        'direct_message',
+        'roster',
+      ].map((kind, i) => ({
+        id: id(800 + i),
+        kind: `${kind}_fixture`,
+        title: `Fixture update ${i + 1}`,
+        body: 'Synthetic notification for layout review',
+        data: {},
+        read_at: null,
+        created_at: stamp,
+      }));
+      await go(`${origin}/notifications`);
+      const notificationFilters = page.getByRole('group', {
+        name: 'Notification filters',
+        exact: true,
+      });
+      const emailPreferences = page.getByRole('link', { name: 'Email preferences', exact: true });
+      await expect(notificationFilters.getByRole('button')).toHaveCount(9);
+      const emailBox = await emailPreferences.boundingBox();
+      const filterBox = await notificationFilters.boundingBox();
+      assert.ok(
+        emailBox && filterBox && filterBox.y - emailBox.y - emailBox.height >= 16,
+        'Preferences and filters have separate spacing',
+      );
+      const notificationShot = `${output}/${theme}-${width}-notifications.png`;
+      await page.screenshot({ path: notificationShot, fullPage: true });
+      report.screenshots.push(notificationShot);
+      for (const [i, label] of [
+        'Trades',
+        'Waivers',
+        'Matchups',
+        'Games',
+        'Drafts',
+        'Athlete updates',
+        'Messages',
+        'Rosters',
+      ].entries()) {
+        const filter = notificationFilters.getByRole('button', { name: label, exact: true });
+        await filter.click();
+        await expect(filter).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.getByRole('link', { name: /^Open Fixture update/ })).toHaveCount(1);
+        await expect(
+          page.getByRole('link', { name: `Open Fixture update ${i + 1}`, exact: true }),
+        ).toBeVisible();
+      }
+      await notificationFilters.getByRole('button', { name: 'All updates', exact: true }).click();
+      await expect(page.getByRole('link', { name: /^Open Fixture update/ })).toHaveCount(8);
+      const notificationAxe = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+        .analyze();
+      report.accessibility.push({
+        theme,
+        width,
+        screen: 'notifications',
+        violations: notificationAxe.violations,
+      });
+      assert.deepEqual(
+        notificationAxe.violations.map((v) => v.id),
+        [],
+      );
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+        false,
+        'Notification filters wrap without page overflow',
       );
       await go(`${origin}/email-preferences`);
       await expect(page.getByText('Email preferences', { exact: true }).first()).toBeVisible();

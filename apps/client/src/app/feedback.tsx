@@ -60,7 +60,7 @@ export default function FeedbackScreen() {
     <AppShell title={title} eyebrow="Help improve Brock Fantasy">
       {accepted ? (
         <Card>
-          <Text accessibilityRole="header" style={ui.title}>
+          <Text accessibilityRole="header" aria-level={2} style={ui.title}>
             Request {contact.status === 'delivered' ? 'delivered' : 'accepted'}
           </Text>
           <Text style={ui.body}>{contact.message}</Text>

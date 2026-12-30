@@ -335,12 +335,12 @@ try {
       await page.screenshot({ path: shot, fullPage: true });
       report.screenshots.push(shot);
       await page.goto(`${origin}/players`);
-      await page.getByRole('button', { name: 'Player directory', exact: true }).click();
+      await page.getByRole('tab', { name: 'Player directory', exact: true }).click();
       await page.getByLabel('Player status', { exact: true }).selectOption('injured');
       await expect(page.getByRole('link').filter({ hasText: 'Bravo Forward' })).toBeVisible();
       await expect(page.getByRole('link').filter({ hasText: 'Alpha Forward' })).toHaveCount(0);
       await page.getByLabel('Player status', { exact: true }).selectOption('all');
-      await page.getByRole('button', { name: 'Player rankings', exact: true }).click();
+      await page.getByRole('tab', { name: 'Player rankings', exact: true }).click();
       await expect(
         page.getByRole('table', { name: 'Hockey Hockey forward preseason rankings' }),
       ).toBeVisible();

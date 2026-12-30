@@ -122,6 +122,7 @@ export function InfoButton({
     >
       <Text
         accessibilityRole="header"
+        aria-level={2}
         style={{ color: colors.text, fontFamily: 'Inter', fontSize: 20, fontWeight: '700' }}
       >
         {title ?? definition.title}

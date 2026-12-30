@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton, AppShell, Card, useUiStyles } from '@/components/ui';
+import { Icon } from '@/components/icon';
 import { RulesLink } from '@/components/rules-link';
 import { ROSTER_GUIDE, slotEligibility } from '@/lib/roster-guide';
 import { useThemedStyles, useThemeColors } from '@/providers/theme-provider';
@@ -189,11 +190,12 @@ export default function RulesScreen() {
                 <View style={styles.rowCopy}>
                   <Text
                     accessibilityRole="header"
+                    aria-level={2}
                     accessibilityLabel={slot.label}
                     {...{ dataSet: { bfFont: 'body' } }}
                     style={styles.paragraphTitle}
                   >
-                    <Text accessible={false}>{slot.icon} </Text>
+                    <Icon name={slot.icon} />
                     {slot.shortLabel}
                   </Text>
                   <Text style={styles.body}>Eligible: {slotEligibility(slot.code)}</Text>
@@ -465,6 +467,7 @@ function Paragraph({ title, children }: { title: string; children: string }) {
     <View style={{ gap: 6 }}>
       <Text
         accessibilityRole="header"
+        aria-level={2}
         {...{ dataSet: { bfFont: 'body' } }}
         style={styles.paragraphTitle}
       >
@@ -480,6 +483,7 @@ function RulesHeading({ title }: { title: string }) {
   return (
     <Text
       accessibilityRole="header"
+      aria-level={2}
       {...{ dataSet: { bfFont: 'body' } }}
       style={styles.sectionHeading}
     >

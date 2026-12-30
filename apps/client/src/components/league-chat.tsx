@@ -8,6 +8,8 @@ import { useActivePoll, useScreenActive } from '@/hooks/use-active-poll';
 import { betaCommand } from '@/lib/web-api';
 import { supabase } from '@/lib/supabase';
 import { newCommandKey } from '@/lib/command-key';
+import { useThemeColors } from '@/providers/theme-provider';
+import { MessageActions } from './message-actions';
 
 interface Conversation {
   members: { id: string; name: string; unread: number }[];
@@ -22,6 +24,7 @@ export function LeagueChat({
 }) {
   const league = useLeague(leagueId, undefined, 'chat');
   const ui = useUiStyles();
+  const colors = useThemeColors();
   const { user, readScope } = useSession();
   const active = useScreenActive();
   const [recipient, setRecipient] = useState(initialRecipient ?? '');
@@ -43,8 +46,9 @@ export function LeagueChat({
   const pending = useRef(false);
   const attempt = useRef<{ signature: string; key: string } | null>(null);
   const load = useCallback(async () => {
-    if (!supabase) return;
-    const requestIdentity = identity.current;
+    // - Keep late moderation refreshes scoped to the conversation that requested them
+    const requestIdentity = requestScope;
+    if (!supabase || requestIdentity !== identity.current) return;
     const result = await supabase.rpc('get_direct_conversation', {
       p_league_id: leagueId,
       p_other_id: recipient || null,
@@ -62,7 +66,7 @@ export function LeagueChat({
           p_through_at: last.created_at,
         });
     }
-  }, [leagueId, recipient, readScope]);
+  }, [leagueId, recipient, readScope, requestScope]);
   useEffect(() => setRecipient(initialRecipient ?? ''), [initialRecipient, leagueId, readScope]);
   useEffect(() => {
     void load().catch(() => setError('Chat is reconnecting'));
@@ -158,30 +162,24 @@ export function LeagueChat({
                 borderBottomColor: 'rgba(128,128,128,.18)',
               }}
             >
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-                <Text style={ui.label}>{message.author}</Text>
-                <Text style={ui.body}>
-                  {new Date(message.createdAt).toLocaleTimeString('en-CA', {
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}
-                </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Text style={[ui.label, { flex: 1, minWidth: 0 }]}>{message.author}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  {message.authorId !== user?.id ? (
+                    <MessageActions
+                      label={`Message actions for ${message.author}`}
+                      onAction={(action) => void moderate(message.id, message.authorId, action)}
+                    />
+                  ) : null}
+                  <Text style={ui.body}>
+                    {new Date(message.createdAt).toLocaleTimeString('en-CA', {
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                  </Text>
+                </View>
               </View>
               <Text style={ui.body}>{message.body}</Text>
-              {message.authorId !== user?.id ? (
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <ActionButton
-                    label="Report"
-                    variant="ghost"
-                    onPress={() => void moderate(message.id, message.authorId, 'report')}
-                  />
-                  <ActionButton
-                    label="Mute"
-                    variant="ghost"
-                    onPress={() => void moderate(message.id, message.authorId, 'mute')}
-                  />
-                </View>
-              ) : null}
             </View>
           ))
         ) : (
@@ -190,11 +188,14 @@ export function LeagueChat({
         <TextInput
           accessibilityLabel={recipient ? 'Direct message' : 'League message'}
           multiline
+          numberOfLines={1}
           maxLength={500}
           value={body}
           onChangeText={setBody}
           placeholder="Write a message…"
-          style={ui.input}
+          placeholderTextColor={colors.muted}
+          textAlignVertical="center"
+          style={[ui.input, { paddingVertical: 12, lineHeight: 24 }]}
         />
         <ActionButton
           label="Send message"
