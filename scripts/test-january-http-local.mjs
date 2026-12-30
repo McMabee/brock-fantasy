@@ -107,6 +107,16 @@ try {
     '0',
     'Use an empty local fixture namespace',
   );
+  const calendarFixture = await readFile('scripts/fixtures/january-calendar-rehearsal.sql', 'utf8');
+  const calendarMigration = await readFile(
+    'supabase/migrations/20261230014735_align_january_varsity_calendar.sql',
+    'utf8',
+  );
+  const rehearsal = await sql(
+    calendarFixture.replace('-- - Apply reviewed calendar migration here', () => calendarMigration),
+  );
+  assert.ok(!/^not ok/m.test(rehearsal), rehearsal);
+  assert.match(rehearsal, /1\.\.8/);
   const source = await readFile('supabase/tests/330-january-and-messages.test.sql', 'utf8');
   const prefix = source.slice(0, source.indexOf("select pg_temp.jactor('manager');"));
   await sql(

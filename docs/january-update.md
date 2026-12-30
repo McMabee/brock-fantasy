@@ -2,7 +2,7 @@
 
 Current implementation branch: `beta`
 
-Owner revisions agreed December 29, 2026 supersede the original PDF where noted below. The new migration and UI changes are local until the beta release steps are performed.
+Owner revisions agreed December 29, 2026 supersede the original PDF where noted below. The latest follow-up corrects the varsity calendar and makes weekly roster save confirmation persistent and visible.
 
 This change implements the supplied **January leagues types.pdf** and the later
 product decisions. The PDF is a requirements source; operational instructions in
@@ -16,7 +16,8 @@ documents do not grant deployment or messaging permission.
 - Registration closes January 8, 2027 at 00:00 America/Toronto with no late entrants
 - Existing leagues and their saved rosters, calendar and scoring remain separate
 - Each roster contains unique athletes, including core and FLEX selections
-- Both formats run January 8 through February 20, 2027, with an extended January 8–16 opening week followed by January 17–23, January 24–30, January 31–February 6, February 7–13 and February 14–20
+- Both formats run January 8 through February 20, 2027, with fantasy weeks 1–6 mapped to varsity weeks 5–10: January 8–14, January 15–22, January 23–28, January 29–February 5, February 6–12 and February 13–20
+- Dates are inclusive in Toronto time; weekly locks occur at midnight on January 8, January 15, January 23, January 29, February 6 and February 13
 - The scoring end is exclusive February 21 at 00:00 America/Toronto
 - Current rosters lock for the whole week; the next week can be prepared in advance
 - Unchanged rosters carry forward, including catch-up after missed worker ticks

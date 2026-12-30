@@ -17,6 +17,7 @@ export interface JanuaryLeagueData {
     captainId: string | null;
     requestedCaptainId: string | null;
     lockedAt: string | null;
+    updatedAt?: string;
     entries: JanuarySelection[];
   } | null;
   carryover: { entries: JanuarySelection[]; captainId: string | null } | null;
@@ -59,11 +60,15 @@ export function useJanuaryLeague(leagueId: string, periodId?: string) {
             })
             .abortSignal(controller.signal);
           if (controller.signal.aborted || latestIdentity.current !== identity) return;
-          setState({
+          setState((current) => ({
             identity,
-            data: result.error ? null : (result.data as JanuaryLeagueData),
+            data: result.error
+              ? result.status >= 500 && current?.identity === identity
+                ? current.data
+                : null
+              : (result.data as JanuaryLeagueData),
             error: result.error?.message ?? null,
-          });
+          }));
         } catch {
           if (controller.signal.aborted || latestIdentity.current !== identity) return;
           setState((current) => ({

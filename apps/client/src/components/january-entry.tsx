@@ -89,8 +89,9 @@ export function JanuaryEntry({ mode }: { mode: JanuaryMode }) {
           : 'Choose six core athletes and four FLEX athletes. An eligible captain earns 15% extra.'}
       </Text>
       <Text style={ui.body}>
-        Registration closes January 8 at 12:00 a.m. Toronto time. Week 1 runs January 8–16; later
-        weeks run Sunday–Saturday.
+        Registration closes January 8 at 12:00 a.m. Toronto time. Fantasy weeks 1–6 match varsity
+        weeks 5–10: January 8–14, January 15–22, January 23–28, January 29–February 5, February
+        6–12, and February 13–20.
       </Text>
       {!current && !error ? (
         <LoadingState label="Loading competition entry" rows={1} />

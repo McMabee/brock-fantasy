@@ -119,6 +119,7 @@ const report = {
   errors: [],
   screenshots: [],
 };
+let pageForFailure;
 try {
   for (const theme of ['light', 'dark'])
     for (const width of [320, 390, 768, 1440]) {
@@ -142,6 +143,7 @@ try {
         publicJoined = false,
         forecastAvailable = false,
         saveConflict = false;
+      let savedReadGate = null;
       const preferences = Object.fromEntries(
         ['trades', 'waivers', 'matchups', 'drafts', 'games', 'athletes', 'messages', 'rosters'].map(
           (c) => [c, 'daily'],
@@ -188,15 +190,18 @@ try {
               contentType: 'application/json',
               body: JSON.stringify({ error: 'Your roster changed; reload before saving' }),
             });
-          if (name === 'save_january_roster')
+          if (name === 'save_january_roster') {
             saved = {
               id: id(50),
               revision: 1,
               captainId: args.p_captain_id,
               requestedCaptainId: args.p_captain_id,
               lockedAt: null,
+              updatedAt: stamp,
               entries: args.p_entries.map((e) => ({ athleteId: e.athlete_id, slot: e.slot_code })),
             };
+            return reply({ rosterId: saved.id, revision: saved.revision });
+          }
           if (name === 'post_direct_message')
             messages.push({
               id: id(70 + messages.length),
@@ -239,7 +244,8 @@ try {
               teams,
               draft: mode === 'classic' ? { id: id(60), status: 'complete' } : null,
             });
-          if (resource === 'get_january_league')
+          if (resource === 'get_january_league') {
+            if (savedReadGate) await savedReadGate;
             return reply({
               periodId: args.p_period_id ?? periods[0].id,
               myTeamId: id(10),
@@ -253,6 +259,7 @@ try {
               carryover: null,
               standings: teams.map((t, i) => ({ ...t, points: 120 - i * 10, week_points: 20 - i })),
             });
+          }
           if (resource === 'get_january_leaderboard') {
             const items = teams.map((t, i) => ({
               id: t.id,
@@ -469,6 +476,7 @@ try {
         return reply({});
       });
       const page = await context.newPage();
+      pageForFailure = page;
       let phase = 'initial';
       const go = async (url) => {
         await page.waitForLoadState('networkidle');
@@ -525,23 +533,64 @@ try {
       await go(`${origin}/league/${id(2)}`);
       await expect(page.getByText('Brock Select · Week 1', { exact: true })).toBeVisible();
       await expect(page.getByLabel('Team captain · 7th Man')).toBeDisabled();
+      await expect(
+        page.getByRole('button', { name: 'Save weekly roster', exact: true }),
+      ).toBeDisabled();
+      await expect(
+        page.getByRole('button', { name: 'Save weekly roster', exact: true }),
+      ).toBeInViewport();
+      await expect(page.getByText('No saved roster yet', { exact: true })).toBeVisible();
       for (const [slot, athlete] of [0, 2, 3, 5, 6, 7, 8, 10, 9, 11].entries()) {
         await page.getByRole('combobox').nth(slot).selectOption(players[athlete].id);
         await expect(
           page.getByRole('link', { name: `View ${players[athlete].name}`, exact: true }),
         ).toBeVisible();
       }
+      await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
+      if (width === 390) {
+        await page.getByRole('combobox').nth(8).selectOption('');
+        await page.getByRole('combobox').nth(2).selectOption(players[9].id);
+        await page.getByRole('combobox').nth(8).selectOption(players[4].id);
+        await expect(
+          page.getByRole('button', { name: 'Save weekly roster', exact: true }),
+        ).toBeDisabled();
+        await expect(
+          page.getByText(
+            'The four FLEX athletes must have the lowest season projections on your roster',
+            { exact: true },
+          ),
+        ).toBeInViewport();
+        await page.getByRole('combobox').nth(8).selectOption('');
+        await page.getByRole('combobox').nth(2).selectOption(players[3].id);
+        await page.getByRole('combobox').nth(8).selectOption(players[9].id);
+      }
       await page.getByLabel('Team captain · 7th Man').selectOption(players[8].id);
-      await page.getByRole('button', { name: 'Save weekly roster', exact: true }).click();
-      await expect(
-        page.getByText('Roster saved for the selected week.', { exact: false }),
-      ).toBeVisible();
+      let releaseSavedRead;
+      if (width === 390)
+        savedReadGate = new Promise((resolve) => {
+          releaseSavedRead = resolve;
+        });
+      try {
+        await page.getByRole('button', { name: 'Save weekly roster', exact: true }).click();
+        await expect(
+          page.getByText('Roster saved for the selected week.', { exact: false }),
+        ).toBeVisible();
+        await expect(page.getByText(/^Saved · .* Toronto time$/)).toBeInViewport();
+        await expect(page.getByText('Saving weekly roster…', { exact: true })).toHaveCount(0);
+      } finally {
+        savedReadGate = null;
+        releaseSavedRead?.();
+      }
       const selectSave = commands.filter((c) => c.name === 'save_january_roster').at(-1).args;
       assert.equal(selectSave.p_entries.length, 10);
       assert.equal(new Set(selectSave.p_entries.map((e) => e.athlete_id)).size, 10);
       assert.equal(selectSave.p_captain_id, players[8].id);
       if (width === 390) {
         await page.getByLabel('Team captain · 7th Man').selectOption(players[10].id);
+        await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
+        await expect(
+          page.getByText('Roster saved for the selected week.', { exact: false }),
+        ).toHaveCount(0);
         saveConflict = true;
         await page.getByRole('button', { name: 'Save weekly roster', exact: true }).click();
         await expect(
@@ -552,6 +601,9 @@ try {
         await page.getByRole('button', { name: 'Reload saved roster', exact: true }).click();
         await expect(page.getByLabel('Team captain · 7th Man')).toHaveValue(players[8].id);
       }
+      await go(`${origin}/league/${id(2)}`);
+      await expect(page.getByText(/^Saved · .* Toronto time$/)).toBeVisible();
+      await expect(page.getByLabel('Team captain · 7th Man')).toHaveValue(players[8].id);
       mode = 'brock_budget';
       await go(`${origin}/dashboard`);
       await page.getByRole('tab', { name: 'Brock Budget', exact: true }).click();
@@ -714,6 +766,13 @@ try {
   console.log(
     `January browser checks passed in ${report.checks.length} theme/viewport combinations`,
   );
+} catch (error) {
+  if (pageForFailure && !pageForFailure.isClosed()) {
+    await pageForFailure.screenshot({ path: `${output}/failure.png`, fullPage: true });
+    await writeFile(`${output}/failure.txt`, await pageForFailure.locator('body').innerText());
+    await writeFile(`${output}/failure-report.json`, JSON.stringify(report, null, 2));
+  }
+  throw error;
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));

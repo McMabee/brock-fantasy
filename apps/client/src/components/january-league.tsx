@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Platform, Text, View } from 'react-native';
 import {
   eligibleJanuaryCaptains,
   formatFantasyPoints,
   JANUARY_SLOT_POSITIONS,
   januarySlotLimits,
+  januaryWeekLabel,
   validateJanuaryRoster,
   type JanuaryMode,
   type JanuarySelection,
@@ -24,6 +25,15 @@ const slotName = (slot: string) =>
   slot.startsWith('FLEX_')
     ? `${slot.includes('_M') ? 'Men’s' : 'Women’s'} FLEX ${slot.at(-1)}`
     : rosterSlotLabel(slot);
+
+function RosterSaveBar({ children }: { children: ReactNode }) {
+  return Platform.OS === 'web' ? (
+    <div style={{ position: 'sticky', bottom: 8, zIndex: 5 }}>{children}</div>
+  ) : (
+    <View>{children}</View>
+  );
+}
+
 export function JanuaryLeague({
   leagueId,
   mode,
@@ -43,6 +53,8 @@ export function JanuaryLeague({
   const [captainId, setCaptainId] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
   const pending = useRef(false);
   const dirty = useRef(false);
   const expectedRevision = useRef(0);
@@ -66,6 +78,8 @@ export function JanuaryLeague({
       return;
     }
     dirty.current = false;
+    setHasUnsavedChanges(false);
+    setSavedAt(data.roster?.updatedAt ?? null);
     expectedRevision.current = data.roster?.revision ?? 0;
     loadedRoster.current = { scope: readScope, key };
     setInitialized({ scope: readScope, key: `${leagueId}:${data.periodId}` });
@@ -93,6 +107,11 @@ export function JanuaryLeague({
   const locked = Boolean(period && Date.parse(period.startsAt) <= Date.now());
   const next = data?.periods.find((p) => Date.parse(p.startsAt) > Date.now());
   const editable = !locked && period?.id === next?.id;
+  const markDirty = () => {
+    dirty.current = true;
+    setHasUnsavedChanges(true);
+    setMessage(null);
+  };
   const save = async () => {
     if (!data || pending.current || !editable) return;
     pending.current = true;
@@ -108,15 +127,28 @@ export function JanuaryLeague({
     if (attempt.current?.signature !== signature)
       attempt.current = { signature, key: newCommandKey() };
     try {
-      const result = await betaCommand('save_january_roster', {
-        ...payload,
-        p_idempotency_key: attempt.current.key,
-      });
+      const result = await betaCommand<{ rosterId: string; revision: number }>(
+        'save_january_roster',
+        {
+          ...payload,
+          p_idempotency_key: attempt.current.key,
+        },
+      );
       if (result.error) setMessage(result.error);
+      else if (!result.data?.rosterId || !Number.isSafeInteger(result.data.revision))
+        setMessage('Save could not be confirmed. Retry to safely confirm the same submission.');
       else {
         dirty.current = false;
-        await query.reload(true);
+        setHasUnsavedChanges(false);
+        expectedRevision.current = result.data.revision;
+        loadedRoster.current = {
+          scope: readScope,
+          key: `${leagueId}:${data.periodId}:${result.data.rosterId}:${result.data.revision}`,
+        };
+        setSavedAt(new Date().toISOString());
         setMessage('Roster saved for the selected week. You can edit it until the weekly lock.');
+        // - Confirm the server receipt immediately while refreshing the saved roster in the background
+        void query.reload(true);
       }
     } catch {
       setMessage('Save could not be confirmed. Retry to safely confirm the same submission.');
@@ -158,7 +190,10 @@ export function JanuaryLeague({
         <AdminSelect
           label="Leaderboard week"
           value={data.periodId}
-          options={data.periods.map((p) => ({ value: p.id, label: `Week ${p.number}` }))}
+          options={data.periods.map((p) => ({
+            value: p.id,
+            label: januaryWeekLabel(p.number, data.ruleVersion),
+          }))}
           onChange={changePeriod}
         />
         <JanuaryLeaderboard key={data.periodId} leagueId={leagueId} periodId={data.periodId} />
@@ -172,7 +207,7 @@ export function JanuaryLeague({
             key={p.id}
             style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}
           >
-            <Text style={ui.label}>Week {p.number}</Text>
+            <Text style={ui.label}>{januaryWeekLabel(p.number, data.ruleVersion)}</Text>
             <Text style={[ui.body, { flex: 1 }]}>
               {new Date(p.startsAt).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })} –{' '}
               {new Date(Date.parse(p.endsAt) - 1).toLocaleDateString('en-CA', {
@@ -200,6 +235,7 @@ export function JanuaryLeague({
           <ActionButton
             key={p.id}
             label={`Week ${p.number}`}
+            disabled={saving}
             variant={p.id === data.periodId ? 'primary' : 'secondary'}
             onPress={() => changePeriod(p.id)}
           />
@@ -228,6 +264,18 @@ export function JanuaryLeague({
         </Text>
         {period ? (
           <Text style={[ui.label, { color: '#C8D6FF' }]}>
+            {januaryWeekLabel(period.number, data.ruleVersion)} ·{' '}
+            {new Date(period.startsAt).toLocaleDateString('en-CA', {
+              timeZone: 'America/Toronto',
+            })}{' '}
+            –{' '}
+            {new Date(Date.parse(period.endsAt) - 1).toLocaleDateString('en-CA', {
+              timeZone: 'America/Toronto',
+            })}
+          </Text>
+        ) : null}
+        {period ? (
+          <Text style={[ui.label, { color: '#C8D6FF' }]}>
             Locks{' '}
             {new Date(period.startsAt).toLocaleString('en-CA', { timeZone: 'America/Toronto' })} ·
             Toronto time
@@ -243,6 +291,12 @@ export function JanuaryLeague({
             {data.ruleVersion === 'brock-january-2027.1' ? '10' : '15'}% extra
           </Text>
         )}
+        {mode === 'brock_select' && editable ? (
+          <Text style={[ui.body, { color: colors.white }]}>
+            Fill all ten positions to enable Save. The four FLEX athletes must have the lowest
+            season projections across your selected roster. A captain is optional.
+          </Text>
+        ) : null}
         {mode === 'brock_budget' ? (
           <View
             accessibilityRole="progressbar"
@@ -279,7 +333,7 @@ export function JanuaryLeague({
           entries={entries}
           editable={editable && !saving}
           onChange={(nextEntries) => {
-            dirty.current = true;
+            markDirty();
             setEntries(nextEntries);
           }}
         />
@@ -332,7 +386,7 @@ export function JanuaryLeague({
                             })),
                         ]}
                         onChange={(id) => {
-                          dirty.current = true;
+                          markDirty();
                           setEntries((current) => {
                             let occurrence = 0;
                             const target = current.findIndex(
@@ -377,12 +431,12 @@ export function JanuaryLeague({
               })}
             </Card>
           ) : null}
-          <Card style={{ gap: 12 }}>
-            {mode === 'brock_select' ? (
+          {mode === 'brock_select' ? (
+            <Card style={{ gap: 12 }}>
               <AdminSelect
                 label="Team captain · 7th Man"
                 value={captainId}
-                disabled={!editable || entries.length !== 10}
+                disabled={!editable || saving || entries.length !== 10}
                 options={[
                   { value: '', label: 'Automatic eligible captain' },
                   ...captainChoices.map((a) => ({
@@ -391,35 +445,51 @@ export function JanuaryLeague({
                   })),
                 ]}
                 onChange={(value) => {
-                  dirty.current = true;
+                  markDirty();
                   setCaptainId(value);
                 }}
               />
-            ) : null}
-            {editable ? (
-              <>
-                <View accessibilityLiveRegion="polite">
-                  {validation.errors.map((error) => (
+              {captainId && !captainChoices.some((athlete) => athlete.id === captainId) ? (
+                <Text style={ui.body}>
+                  Your selected captain no longer qualifies. An eligible captain will be chosen
+                  automatically when you save.
+                </Text>
+              ) : null}
+            </Card>
+          ) : null}
+        </View>
+      ) : null}
+      {view === 'roster' || view === 'players' ? (
+        <RosterSaveBar>
+          <Card style={{ gap: 10, borderWidth: 1, borderColor: colors.border }}>
+            <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
+              <Text style={ui.label}>
+                {saving
+                  ? 'Saving weekly roster…'
+                  : hasUnsavedChanges
+                    ? 'Unsaved changes'
+                    : savedAt || data.roster
+                      ? `Saved${savedAt ? ` · ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })} Toronto time` : ' roster'}`
+                      : 'No saved roster yet'}
+              </Text>
+              <Text style={ui.label}>
+                {entries.length}/{mode === 'brock_select' ? 10 : 8} athletes selected
+              </Text>
+              {editable
+                ? validation.errors.map((error) => (
                     <Text key={error} style={ui.body}>
                       {error}
                     </Text>
-                  ))}
-                </View>
-                <ActionButton
-                  label="Save weekly roster"
-                  onPress={() => void save()}
-                  disabled={!validation.valid || saving}
-                  loading={saving}
-                />
-              </>
-            ) : null}
-            {mode === 'brock_select' &&
-            captainId &&
-            !captainChoices.some((athlete) => athlete.id === captainId) ? (
-              <Text style={ui.body}>
-                Your selected captain no longer qualifies. An eligible captain will be chosen
-                automatically when you save.
-              </Text>
+                  ))
+                : null}
+            </View>
+            {editable ? (
+              <ActionButton
+                label="Save weekly roster"
+                onPress={() => void save()}
+                disabled={!validation.valid || saving}
+                loading={saving}
+              />
             ) : null}
             {message ? (
               <Text accessibilityRole="alert" style={ui.body}>
@@ -432,6 +502,7 @@ export function JanuaryLeague({
                 variant="secondary"
                 onPress={() => {
                   dirty.current = false;
+                  setHasUnsavedChanges(false);
                   loadedRoster.current = null;
                   void query.reload(true);
                 }}
@@ -441,7 +512,7 @@ export function JanuaryLeague({
               <ErrorState message={query.error} onRetry={() => void query.reload()} />
             ) : null}
           </Card>
-        </View>
+        </RosterSaveBar>
       ) : null}
     </View>
   );

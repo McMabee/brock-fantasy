@@ -47,7 +47,16 @@ select is(beta_private.ensure_january_competition(pg_temp.jid('replacement-pool'
 select ok((select bool_and(max_members is null and commissioner_id is null) from public.leagues where official_january),'Official competitions have no member cap or player commissioner');
 select is((select count(*) from public.january_periods where league_id=current_setting('test.public_select')::uuid),6::bigint,'Select now has six periods');
 select is((select min(starts_at) from public.january_periods where league_id=current_setting('test.public_budget')::uuid),'2027-01-08T05:00:00Z'::timestamptz,'Opening lock uses Toronto midnight on January 8');
-select is((select ends_at-starts_at from public.january_periods where league_id=current_setting('test.public_budget')::uuid and number=1),interval '9 days','Opening week includes January 8 through January 16');
+select is((select ends_at-starts_at from public.january_periods where league_id=current_setting('test.public_budget')::uuid and number=1),interval '7 days','Opening week includes January 8 through January 14');
+select results_eq(
+  $$select number,starts_at,ends_at from public.january_periods where league_id=current_setting('test.public_select')::uuid order by number$$,
+  $$values (1,'2027-01-08T05:00:00Z'::timestamptz,'2027-01-15T05:00:00Z'::timestamptz),
+    (2,'2027-01-15T05:00:00Z'::timestamptz,'2027-01-23T05:00:00Z'::timestamptz),
+    (3,'2027-01-23T05:00:00Z'::timestamptz,'2027-01-29T05:00:00Z'::timestamptz),
+    (4,'2027-01-29T05:00:00Z'::timestamptz,'2027-02-06T05:00:00Z'::timestamptz),
+    (5,'2027-02-06T05:00:00Z'::timestamptz,'2027-02-13T05:00:00Z'::timestamptz),
+    (6,'2027-02-13T05:00:00Z'::timestamptz,'2027-02-21T05:00:00Z'::timestamptz)$$,
+  'Official fantasy weeks match varsity weeks 5 through 10 with inclusive owner dates');
 select is((select max(ends_at) from public.january_periods where league_id=current_setting('test.public_budget')::uuid),'2027-02-21T05:00:00Z'::timestamptz,'February 20 is included and February 21 excluded');
 insert into public.games(id,competition_id,home_team_id,away_team_id,starts_at,status,schedule_kind,schedule_confirmed)
 select pg_temp.jid('public_game_'||c.id),c.id,pg_temp.jid(c.id::text||'_home'),pg_temp.jid(c.id::text||'_away'),'2027-01-10T20:00:00Z','scheduled','regular',true from public.competitions c where c.name like 'January %';

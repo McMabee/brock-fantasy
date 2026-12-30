@@ -55,13 +55,26 @@ export function januaryPeriods(
       endsAt: new Date(legacyStart + (index + 1) * 7 * 86400000).toISOString(),
     }));
   }
-  const start = Date.parse('2027-01-08T05:00:00Z');
-  const sunday = Date.parse('2027-01-17T05:00:00Z');
+  const boundaries = [
+    '2027-01-08T05:00:00.000Z',
+    '2027-01-15T05:00:00.000Z',
+    '2027-01-23T05:00:00.000Z',
+    '2027-01-29T05:00:00.000Z',
+    '2027-02-06T05:00:00.000Z',
+    '2027-02-13T05:00:00.000Z',
+    '2027-02-21T05:00:00.000Z',
+  ];
   return Array.from({ length: 6 }, (_, i) => ({
     number: i + 1,
-    startsAt: new Date(i === 0 ? start : sunday + (i - 1) * 7 * 86400000).toISOString(),
-    endsAt: new Date(sunday + i * 7 * 86400000).toISOString(),
+    startsAt: boundaries[i]!,
+    endsAt: boundaries[i + 1]!,
   }));
+}
+
+export function januaryWeekLabel(number: number, ruleVersion = JANUARY_RULE_VERSION): string {
+  return ruleVersion === 'brock-january-2027.1'
+    ? `Week ${number}`
+    : `Week ${number} (Varsity ${number + 4})`;
 }
 
 export function januarySlotLimits(mode: JanuaryMode): Readonly<Record<string, number>> {

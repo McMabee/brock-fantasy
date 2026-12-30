@@ -176,6 +176,17 @@ try {
   const select = await create('brock_select');
   const selectData = await ok(manager, 'get_january_league', { p_league_id: select }, true);
   assert.equal(selectData.periods.length, 6);
+  assert.deepEqual(
+    selectData.periods.map((period) => new Date(period.startsAt).toISOString()),
+    [
+      '2027-01-08T05:00:00.000Z',
+      '2027-01-15T05:00:00.000Z',
+      '2027-01-23T05:00:00.000Z',
+      '2027-01-29T05:00:00.000Z',
+      '2027-02-06T05:00:00.000Z',
+      '2027-02-13T05:00:00.000Z',
+    ],
+  );
   const groups = [
     ['VB_HT', 'volleyball', ['HT']],
     ['VB_LS', 'volleyball', ['L', 'S']],
@@ -224,14 +235,32 @@ try {
       selectedEntries.push({ athlete_id: athlete.id, slot_code: `FLEX_${prefix}${index + 1}` });
     });
   }
-  await ok(manager, 'save_january_roster', {
-    p_league_id: select,
-    p_period_id: selectData.periodId,
-    p_entries: selectedEntries,
-    p_captain_id: null,
-    p_expected_revision: 0,
-    p_idempotency_key: newCommandKey(),
-  });
+  const page = await manager.newPage();
+  page.on('pageerror', (error) => report.runtimeErrors.push(error.message));
+  await page.goto(`${origin}/league/${select}`, { waitUntil: 'networkidle' });
+  const necessary = page.getByRole('button', { name: 'Necessary only', exact: true });
+  if (await necessary.count()) await necessary.click();
+  const saveButton = page.getByRole('button', { name: 'Save weekly roster', exact: true });
+  await expect(saveButton).toBeDisabled();
+  await expect(saveButton).toBeInViewport();
+  for (const [index, entry] of selectedEntries.entries())
+    await page.getByRole('combobox').nth(index).selectOption(entry.athlete_id);
+  await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
+  await expect(saveButton).toBeEnabled();
+  await saveButton.click();
+  await expect(
+    page.getByText('Roster saved for the selected week.', { exact: false }),
+  ).toBeInViewport();
+  await expect(page.getByText(/^Saved � .* Toronto time$/)).toBeInViewport();
+  const persisted = await ok(manager, 'get_january_league', { p_league_id: select }, true);
+  assert.equal(persisted.roster.entries.length, 10);
+  assert.equal(persisted.roster.revision, 1);
+  assert.ok(persisted.roster.updatedAt);
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.getByText(/^Saved � .* Toronto time$/)).toBeVisible();
+  report.checks.push(
+    'Select was built and saved through the real browser; visible confirmation and persisted save time survived reload',
+  );
   const duplicate = selectedEntries.map((entry, index) =>
     index === 6 ? { ...entry, athlete_id: selectedEntries[0].athlete_id } : entry,
   );
@@ -251,12 +280,7 @@ try {
   report.checks.push(
     'Complete ten-player Select save, six Toronto weeks, lowest-projection FLEX and duplicate-athlete rejection passed',
   );
-  const page = await manager.newPage();
-  page.on('pageerror', (error) => report.runtimeErrors.push(error.message));
-  await page.goto(`${origin}/league/${select}`, { waitUntil: 'networkidle' });
-  const necessary = page.getByRole('button', { name: 'Necessary only', exact: true });
-  if (await necessary.count()) await necessary.click();
-  await expect(page.getByRole('button', { name: 'Save weekly roster', exact: true })).toBeVisible();
+  await expect(saveButton).toBeVisible();
   const desktopAccessibility = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa'])
     .analyze();
@@ -267,6 +291,22 @@ try {
   await mkdir('test-results/january-hosted', { recursive: true });
   await page.screenshot({ path: 'test-results/january-hosted/select-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('combobox').nth(9).selectOption('');
+  await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
+  await expect(saveButton).toBeDisabled();
+  await page.getByRole('combobox').nth(9).selectOption(selectedEntries[9].athlete_id);
+  await saveButton.click();
+  await expect(
+    page.getByText('Roster saved for the selected week.', { exact: false }),
+  ).toBeInViewport();
+  await expect(page.getByText(/^Saved � .* Toronto time$/)).toBeInViewport();
+  const mobileSaved = await ok(manager, 'get_january_league', { p_league_id: select }, true);
+  assert.equal(mobileSaved.roster.revision, 2);
+  assert.equal(mobileSaved.roster.entries.length, 10);
+  report.checks.push(
+    'Mobile Select edits cleared the old confirmation and displayed a new confirmation after a real persisted save',
+  );
+
   await page.goto(`${origin}/league/${budget}?tab=leaderboard`, { waitUntil: 'networkidle' });
   await expect(page.getByText('Release shared team', { exact: true }).last()).toBeVisible();
   const mobileAccessibility = await new AxeBuilder({ page })

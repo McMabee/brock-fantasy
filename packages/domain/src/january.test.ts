@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   eligibleJanuaryCaptains,
   januaryPeriods,
+  januaryWeekLabel,
   resolveJanuaryCaptain,
   scoreJanuaryGame,
   validateJanuaryRoster,
@@ -72,20 +73,32 @@ describe('January roster contracts', () => {
       ).total,
     ).toBe(-0.58);
   });
-  it('uses an extended opening week followed by five Toronto Sunday weeks', () => {
+  it('uses the inclusive varsity schedule with variable-length Toronto weeks', () => {
     for (const mode of ['brock_budget', 'brock_select'] as const) {
       const periods = januaryPeriods(mode);
       expect(periods).toHaveLength(6);
       expect(periods[0]?.startsAt).toBe('2027-01-08T05:00:00.000Z');
-      expect(periods[0]?.endsAt).toBe('2027-01-17T05:00:00.000Z');
+      expect(periods.map((period) => period.startsAt)).toEqual([
+        '2027-01-08T05:00:00.000Z',
+        '2027-01-15T05:00:00.000Z',
+        '2027-01-23T05:00:00.000Z',
+        '2027-01-29T05:00:00.000Z',
+        '2027-02-06T05:00:00.000Z',
+        '2027-02-13T05:00:00.000Z',
+      ]);
       expect(periods.at(-1)?.endsAt).toBe('2027-02-21T05:00:00.000Z');
       for (let index = 1; index < periods.length; index++) {
         expect(periods[index]?.startsAt).toBe(periods[index - 1]?.endsAt);
         expect(Date.parse(periods[index]!.endsAt) - Date.parse(periods[index]!.startsAt)).toBe(
-          7 * 86400000,
+          [7, 8, 6, 8, 7, 8][index]! * 86400000,
         );
       }
     }
+  });
+  it('labels fantasy weeks against varsity weeks without relabeling legacy leagues', () => {
+    expect(januaryWeekLabel(1)).toBe('Week 1 (Varsity 5)');
+    expect(januaryWeekLabel(6)).toBe('Week 6 (Varsity 10)');
+    expect(januaryWeekLabel(1, 'brock-january-2027.1')).toBe('Week 1');
   });
   it('accepts a partial Budget roster and applies prices and positional caps', () => {
     expect(validateJanuaryRoster('brock_budget', entries.slice(0, 3), catalog).valid).toBe(true);

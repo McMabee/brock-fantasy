@@ -2,6 +2,23 @@
 
 Owner revisions released December 29, 2026, Toronto time · Branch: `beta`
 
+## Latest client follow-up
+
+The client clarified that the Select issue was missing save confirmation. The weekly editor now keeps Save and validation in view on web, shows progress while saving, confirms immediately from the server receipt, and retains a persisted save time after reload. A new edit clears the previous confirmation and shows "Unsaved changes". A slow follow-up read no longer delays acknowledgment, and temporary read failures retain the current authorized roster with a retry message.
+
+The corrected schedule uses inclusive Toronto dates. Fantasy weeks are numbered independently of the varsity schedule:
+
+| Varsity week | Fantasy week | Scoring dates               |
+| ------------ | ------------ | --------------------------- |
+| 5            | 1            | January 8–14, 2027          |
+| 6            | 2            | January 15–22, 2027         |
+| 7            | 3            | January 23–28, 2027         |
+| 8            | 4            | January 29–February 5, 2027 |
+| 9            | 5            | February 6–12, 2027         |
+| 10           | 6            | February 13–20, 2027        |
+
+Migration `20261230014735_align_january_varsity_calendar.sql` updates the official competitions while preserving period IDs and selected athletes. It refreshes saved weekly projections and revisions, refuses locked or scored official rosters, and leaves overlapping legacy leagues separate. New official competitions use the same corrected boundaries.
+
 ## December 29 owner revisions
 
 Tarik's revisions are committed as `782e7e5` and deployed to [the beta](https://beta.brockfantasy.ca). Vercel deployment `dpl_81sfanvQfX8K6oqNkkRTe1N1vgAi` reached READY and received the beta hostname. Migration `20261229010000_public_january_competitions.sql` is applied to the approved shared backend. The December 20 deployment and evidence below describe the previous release.
@@ -11,7 +28,7 @@ Fresh schema and data backups were verified outside Git before migration. Readba
 Real hosted verification passed shared entry, Budget persistence, complete ten-player Select saves, idempotency, stale revision conflicts, duplicate-athlete rejection, outsider denial and January chat restrictions. Desktop Select and mobile Budget had zero runtime errors, accessibility violations or horizontal overflow. All three disposable accounts and their entries were removed; no activity emails were sent. Anonymous sign-in, signup and participation assets returned HTTP 200, and signup served six program checkboxes. Hosted function lint reported zero errors. See [sanitized release evidence](evidence/january/owner-revision-hosted-release.json), [Select desktop](evidence/january/owner-revision-select-desktop.png) and [Budget mobile](evidence/january/owner-revision-budget-mobile.png).
 
 - One uncapped official competition per season and format, entered from separate Budget/Select dashboard tabs, with no private January creation or late entry
-- Both formats score January 8–February 20, with January 8–16 as the first week and five Sunday–Saturday weeks afterward
+- Both formats score January 8–February 20; the later client follow-up maps fantasy weeks 1–6 to varsity weeks 5–10 using January 8–14, January 15–22, January 23–28, January 29–February 5, February 6–12 and February 13–20
 - Individual varsity program checkboxes; January Roster/Leaderboard/Players/League tabs; cumulative points, personal position and Top 5 dashboard summaries
 - Fifteen-percent Select captain bonus under version 2, retained legacy scoring, complete roster saves and explicit conflict recovery
 - Shared player list presentation, persistent acquisition/trade controls, matchup projections/probabilities, records/standings, personal schedules, activity-kind filters and championship/consolation displays

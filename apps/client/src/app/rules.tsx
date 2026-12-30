@@ -74,17 +74,18 @@ export default function RulesScreen() {
             <Paragraph title="One shared competition per format">
               Enter Brock Budget or Brock Select from their dashboard tabs. Each format has one
               competition for all entrants, with one entry per account. Registration closes January
-              8, 2027 at midnight Toronto time. Both formats have six scoring weeks: January 8–16,
-              January 17–23, January 24–30, January 31–February 6, February 7–13, and February
-              14–20. Late entry is unavailable.
+              8, 2027 at midnight Toronto time. Fantasy weeks 1–6 correspond to varsity weeks 5–10:
+              January 8–14, January 15–22, January 23–28, January 29–February 5, February 6–12, and
+              February 13–20. Dates are inclusive. Late entry is unavailable.
             </Paragraph>
             <Paragraph title="Shared selections and weekly locks">
               Choose athletes independently. The same athlete can appear on different managers’
               teams in one league. Each athlete can fill only one position on your own roster. There
               is no draft, trading, or waiver queue in these modes. Your opening roster locks
-              January 8 at midnight Toronto time, with later weekly locks each Sunday at midnight
-              and carries forward automatically. Prepare the next week while the current week
-              scores. Athletes from a program you play for or coach remain restricted.
+              January 8 at midnight Toronto time, with later locks at midnight on January 15,
+              January 23, January 29, February 6, and February 13. Your roster carries forward
+              automatically. Prepare the next week while the current week scores. Athletes from a
+              program you play for or coach remain restricted.
             </Paragraph>
             <Paragraph title="Brock Budget · January 8–February 20">
               Spend up to 2,000 Badger Coins on up to eight athletes. Each eligibility year costs
