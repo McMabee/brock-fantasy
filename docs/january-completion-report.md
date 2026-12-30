@@ -19,6 +19,10 @@ The corrected schedule uses inclusive Toronto dates. Fantasy weeks are numbered 
 
 Migration `20261230014735_align_january_varsity_calendar.sql` updates the official competitions while preserving period IDs and selected athletes. It refreshes saved weekly projections and revisions, refuses locked or scored official rosters, and leaves overlapping legacy leagues separate. New official competitions use the same corrected boundaries.
 
+The follow-up is deployed from interface commit `50b2f34` at [the beta](https://beta.brockfantasy.ca). Fresh private backups preceded migration. Identity and selection hashes matched before and after, preserving 20 leagues, 44 teams, 81 accounts, three saved rosters and 26 athlete selections. Hosted function lint reported zero errors.
+
+All 1,421 database assertions, eight migration-rehearsal assertions, 65 domain tests and 24 January browser cases passed. The browser check deliberately held the follow-up read and still observed immediate confirmation. Real hosted desktop and mobile Select saves passed, and the persisted save time survived reload. Runtime errors and accessibility violations were zero, and all disposable accounts and entries were removed. See [release evidence](evidence/january/calendar-save-release.json) and [the saved Select screen](evidence/january/calendar-select-saved-desktop.png).
+
 ## December 29 owner revisions
 
 Tarik's revisions are committed as `782e7e5` and deployed to [the beta](https://beta.brockfantasy.ca). Vercel deployment `dpl_81sfanvQfX8K6oqNkkRTe1N1vgAi` reached READY and received the beta hostname. Migration `20261229010000_public_january_competitions.sql` is applied to the approved shared backend. The December 20 deployment and evidence below describe the previous release.

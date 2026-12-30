@@ -251,13 +251,13 @@ try {
   await expect(
     page.getByText('Roster saved for the selected week.', { exact: false }),
   ).toBeInViewport();
-  await expect(page.getByText(/^Saved � .* Toronto time$/)).toBeInViewport();
+  await expect(page.getByText(/^Saved \u00b7 .* Toronto time$/)).toBeInViewport();
   const persisted = await ok(manager, 'get_january_league', { p_league_id: select }, true);
   assert.equal(persisted.roster.entries.length, 10);
   assert.equal(persisted.roster.revision, 1);
   assert.ok(persisted.roster.updatedAt);
   await page.reload({ waitUntil: 'networkidle' });
-  await expect(page.getByText(/^Saved � .* Toronto time$/)).toBeVisible();
+  await expect(page.getByText(/^Saved \u00b7 .* Toronto time$/)).toBeVisible();
   report.checks.push(
     'Select was built and saved through the real browser; visible confirmation and persisted save time survived reload',
   );
@@ -299,7 +299,7 @@ try {
   await expect(
     page.getByText('Roster saved for the selected week.', { exact: false }),
   ).toBeInViewport();
-  await expect(page.getByText(/^Saved � .* Toronto time$/)).toBeInViewport();
+  await expect(page.getByText(/^Saved \u00b7 .* Toronto time$/)).toBeInViewport();
   const mobileSaved = await ok(manager, 'get_january_league', { p_league_id: select }, true);
   assert.equal(mobileSaved.roster.revision, 2);
   assert.equal(mobileSaved.roster.entries.length, 10);

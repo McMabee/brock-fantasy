@@ -149,6 +149,12 @@ McMabee identity. The workflow reports no change when nothing safe is removable.
 
 ## Preview and production rollout
 
+The later client follow-up is deployed from interface commit `50b2f34`. Migration
+`20261230014735_align_january_varsity_calendar.sql` is applied, both official calendars
+match the varsity dates above, and real desktop/mobile Select saves show persistent
+confirmation. Existing identities and athlete selections were preserved. See the
+[calendar and save release evidence](evidence/january/calendar-save-release.json).
+
 The December 29 owner revisions are deployed from `beta` at https://beta.brockfantasy.ca
 against the approved live Brock Supabase backend. The previous January migrations and
 `20261229010000_public_january_competitions.sql` are applied. Fresh private backups preceded
