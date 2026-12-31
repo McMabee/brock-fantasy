@@ -41,5 +41,14 @@
     "restoredExportHashesVerified": true
   },
   "hostedSignedInSaveTested": false,
-  "ownerAcceptance": "Personal beta testing pending"
+  "ownerAcceptance": "Personal beta testing pending",
+  "rulesHydrationFollowUp": {
+    "staticOverviewMatchedBeforeClientTopicSelection": true,
+    "directTopicsCovered": ["january", "scoring"],
+    "topicSwitchingCovered": true,
+    "unknownTopicFallbackCovered": true,
+    "checkedAt": "2026-12-31T02:30:39.246878+00:00",
+    "januaryBrowserCases": 10,
+    "browserRuntimeErrors": 0
+  }
 }

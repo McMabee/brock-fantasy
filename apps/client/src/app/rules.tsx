@@ -1,5 +1,6 @@
 import { BETA_SEASON, STAT_WEIGHTS, TRADE_DEADLINE } from '@brock-fantasy/domain';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton, AppShell, Card, useUiStyles } from '@/components/ui';
@@ -19,6 +20,9 @@ const SECTIONS = [
   { id: 'transactions', label: 'Waivers & trades' },
   { id: 'stats', label: 'Stats & ADP' },
 ] as const;
+const subscribeToHydration = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
 const SCORING = [
   { key: 'skater', label: 'Hockey skaters' },
   { key: 'goalie', label: 'Hockey goalies' },
@@ -39,7 +43,9 @@ export default function RulesScreen() {
   const styles = useThemedStyles(createStyles);
   const { section } = useLocalSearchParams<{ section?: string }>();
   const router = useRouter();
-  const selected = SECTIONS.some((item) => item.id === section) ? section : 'overview';
+  const hydrated = useSyncExternalStore(subscribeToHydration, clientSnapshot, serverSnapshot);
+  // - Match the static overview before selecting a topic from the client URL
+  const selected = hydrated && SECTIONS.some((item) => item.id === section) ? section : 'overview';
   return (
     <AppShell eyebrow={`${BETA_SEASON}, Fantasy rules`} title="How to play Brock Fantasy">
       <Text style={styles.body}>

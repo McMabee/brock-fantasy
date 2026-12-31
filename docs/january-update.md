@@ -51,6 +51,10 @@ Saved roster and scoring data fingerprints, the captain resolver and scoring fun
 Hosted signed-in roster acceptance is reserved for the owner's personal beta testing
 The [release evidence](evidence/january/select-flex-release.json) records these checks
 
+Rules links first match the exported overview, then select the requested topic after hydration
+This avoids a static/client text mismatch when opening the January rules directly
+Browser regressions cover direct January and Scoring links, topic switching and unknown-topic fallback
+
 ## December 29 owner revision map
 
 All 13 files in [owner-note-pictures](../dev/owner-note-pictures/) were reviewed as references while retaining Brock colors and typography.

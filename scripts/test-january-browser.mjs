@@ -1113,6 +1113,36 @@ try {
         false,
         'Notification filters wrap without page overflow',
       );
+      await go(`${origin}/rules?section=january`);
+      await expect(page.getByRole('tab', { name: 'January leagues', exact: true })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await expect(
+        page.getByText('their season projections do not restrict your selections.', {
+          exact: false,
+        }),
+      ).toBeVisible();
+      await expect(
+        page.getByText('Choose a FLEX athlete whose current weekly projection is strictly lower', {
+          exact: false,
+        }),
+      ).toBeVisible();
+      await page.getByRole('tab', { name: 'Getting started', exact: true }).click();
+      await expect(page.getByRole('tab', { name: 'Getting started', exact: true })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await go(`${origin}/rules?section=scoring`);
+      await expect(page.getByRole('tab', { name: 'Scoring', exact: true })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await go(`${origin}/rules?section=unknown`);
+      await expect(page.getByRole('tab', { name: 'Getting started', exact: true })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
       await go(`${origin}/email-preferences`);
       await expect(page.getByText('Email preferences', { exact: true }).first()).toBeVisible();
       await page.getByLabel('Direct messages', { exact: true }).selectOption('off');
