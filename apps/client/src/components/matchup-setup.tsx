@@ -18,7 +18,7 @@ export function MatchupSetup({
   const [busy, setBusy] = useState(false);
   return (
     <Card style={{ gap: 12 }}>
-      <Text accessibilityRole="header" style={ui.title}>
+      <Text accessibilityRole="header" aria-level={2} style={ui.title}>
         Automatic matchup schedule
       </Text>
       <Text style={ui.body}>

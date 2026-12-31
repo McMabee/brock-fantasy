@@ -87,6 +87,7 @@ export function LeagueRoster({
                 >
                   <Text
                     accessibilityRole="header"
+                    aria-level={2}
                     accessibilityLabel={varsity ? rosterSlotLabel(slot.code, true) : slot.label}
                     style={styles.slotName}
                   >

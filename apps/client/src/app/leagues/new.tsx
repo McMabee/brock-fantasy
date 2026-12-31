@@ -2,7 +2,7 @@ import { newCommandKey } from '../../lib/command-key';
 import { useThemedStyles, useThemeColors } from '@/providers/theme-provider';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { LEAGUE_SIZES } from '@brock-fantasy/domain';
 
 import { ActionButton, AppShell, Card, Pill, useUiStyles } from '@/components/ui';
@@ -89,7 +89,8 @@ export default function NewLeagueScreen() {
       setError('Enter a fantasy team name between 3 and 60 characters.');
       return;
     }
-    if (!context?.available || !context.poolId || !selectedWindow?.open) {
+    const poolId = context?.poolId;
+    if (!poolId || !context?.available || !selectedWindow?.open) {
       setError(context?.reason ?? 'New leagues are not available for this manager count.');
       return;
     }
@@ -97,13 +98,13 @@ export default function NewLeagueScreen() {
       attempt.current?.name !== leagueName ||
       attempt.current.teamName !== creatorTeamName ||
       attempt.current.size !== size ||
-      attempt.current.poolId !== context.poolId
+      attempt.current.poolId !== poolId
     ) {
       attempt.current = {
         name: leagueName,
         teamName: creatorTeamName,
         size,
-        poolId: context.poolId,
+        poolId,
         key: newCommandKey(),
       };
     }
@@ -114,7 +115,7 @@ export default function NewLeagueScreen() {
       const result = await betaCommand<{ league_id: string }>('create_beta_league', {
         p_name: leagueName,
         p_team_name: creatorTeamName,
-        p_pool_id: context.poolId,
+        p_pool_id: poolId,
         p_max_members: size,
         p_idempotency_key: attempt.current.key,
       });
@@ -132,6 +133,10 @@ export default function NewLeagueScreen() {
   return (
     <AppShell eyebrow="League setup" title="Create your league">
       <Card style={styles.form}>
+        <Text style={uiStyles.body}>
+          Create a private head-to-head league. Enter the shared Brock Budget and Brock Select
+          competitions from their dashboard tabs.
+        </Text>
         <View style={styles.field}>
           <Text style={uiStyles.label}>League name</Text>
           <TextInput
@@ -173,45 +178,79 @@ export default function NewLeagueScreen() {
 
         <View style={styles.field}>
           <Text style={uiStyles.label}>Managers</Text>
-          <View style={styles.options}>
-            {LEAGUE_SIZES.map((leagueSize) => (
-              <Option
-                key={leagueSize}
-                active={size === leagueSize}
-                disabled={
-                  loading || contextLoading || !context?.windows?.[String(leagueSize)]?.open
-                }
-                label={`${leagueSize} teams`}
-                onPress={() => setSize(leagueSize)}
+          {Platform.OS === 'web' ? (
+            <label
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 12,
+                color: colors.text,
+                fontFamily: 'Inter',
+              }}
+            >
+              <span>{size} managers</span>
+              <input
+                aria-label="Number of managers"
+                type="range"
+                min="4"
+                max="10"
+                step="2"
+                value={size}
+                disabled={loading}
+                onChange={(event) => setSize(Number(event.target.value) as typeof size)}
+                style={{ width: '100%', accentColor: colors.action }}
               />
-            ))}
-          </View>
+              <span style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>4</span>
+                <span>6</span>
+                <span>8</span>
+                <span>10</span>
+              </span>
+            </label>
+          ) : (
+            <View style={styles.options}>
+              {LEAGUE_SIZES.map((leagueSize) => (
+                <Option
+                  key={leagueSize}
+                  active={size === leagueSize}
+                  disabled={
+                    loading || contextLoading || !context?.windows?.[String(leagueSize)]?.open
+                  }
+                  label={`${leagueSize} teams`}
+                  onPress={() => setSize(leagueSize)}
+                />
+              ))}
+            </View>
+          )}
         </View>
 
-        <View style={styles.ruleSummary}>
-          <Pill label="HEAD-TO-HEAD, 10 ROUNDS" tone="info" />
-          <Text style={styles.ruleText}>
-            Each roster has seven starters, including FLEX, and three bench positions. Leagues with
-            a varsity athlete or coach use two starters of any position per sport, plus FLEX. Draft
-            order is randomized once, with snake-draft picks and server-side autopicks. Each pick
-            defaults to two minutes; commissioners can change the timer before starting the draft,
-            with a minimum of 20 seconds.
-          </Text>
-          {selectedWindow?.open ? (
-            <Text style={styles.poolSummary}>
-              New leagues are available until {formatDeadline(selectedWindow.deadline)} Toronto
-              time. Your draft must finish before a period’s first scoring game to join that period.
+        {
+          <View style={styles.ruleSummary}>
+            <Pill label="HEAD-TO-HEAD, 10 ROUNDS" tone="info" />
+            <Text style={styles.ruleText}>
+              Each roster has seven starters, including FLEX, and three bench positions. Leagues
+              with a varsity athlete or coach use two starters of any position per sport, plus FLEX.
+              Draft order is randomized once, with snake-draft picks and server-side autopicks. Each
+              pick defaults to two minutes; commissioners can change the timer before starting the
+              draft, with a minimum of 20 seconds.
             </Text>
-          ) : (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {contextLoading
-                ? 'Checking league availability.'
-                : (contextError ??
-                  'This manager count has no eligible regular-season period remaining.')}
-            </Text>
-          )}
-          <RulesLink label="Read the league rules before creating a team" />
-        </View>
+            {selectedWindow?.open ? (
+              <Text style={styles.poolSummary}>
+                New leagues are available until {formatDeadline(selectedWindow.deadline)} Toronto
+                time. Your draft must finish before a period’s first scoring game to join that
+                period.
+              </Text>
+            ) : (
+              <Text accessibilityRole="alert" style={styles.error}>
+                {contextLoading
+                  ? 'Checking league availability.'
+                  : (contextError ??
+                    'This manager count has no eligible regular-season period remaining.')}
+              </Text>
+            )}
+            <RulesLink label="Read the league rules before creating a team" />
+          </View>
+        }
         {contextError ? (
           <Text accessibilityRole="alert" style={styles.error}>
             {contextError}
@@ -263,6 +302,7 @@ function Option({
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: active, disabled }}
+      aria-checked={active}
       disabled={disabled}
       onPress={onPress}
       style={[styles.option, active && styles.optionActive]}

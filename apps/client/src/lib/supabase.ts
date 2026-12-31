@@ -21,9 +21,7 @@ const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const publishableKey =
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 const isExpoWebServer = Platform.OS === 'web' && typeof document === 'undefined';
-export const appEnvironment = process.env.EXPO_PUBLIC_APP_ENV ?? 'local';
 export const supportEmail = 'bfa.support64@gmail.com';
-export const hasSupabaseConfig = Boolean(url && publishableKey);
 
 async function cookieAuthenticatedRead(
   input: RequestInfo | URL,
@@ -44,13 +42,26 @@ async function cookieAuthenticatedRead(
       ? {}
       : { body: await request.text() }),
   };
-  let response = await fetch(`/api/data/supabase?path=${encodeURIComponent(path)}`, options);
-  if (response.status === 401) {
-    const renewal = await refreshWebSession();
-    if (!renewal.error)
-      response = await fetch(`/api/data/supabase?path=${encodeURIComponent(path)}`, options);
+  try {
+    let response = await fetch(`/api/data/supabase?path=${encodeURIComponent(path)}`, options);
+    if (response.status === 401) {
+      const renewal = await refreshWebSession();
+      if (!renewal.error)
+        response = await fetch(`/api/data/supabase?path=${encodeURIComponent(path)}`, options);
+    }
+    return response;
+  } catch (error) {
+    // - Consume expected cancellation before a discarded document can report an unhandled fetch
+    if (request.signal.aborted)
+      return new Response(
+        JSON.stringify({ message: 'Request canceled', code: 'request_canceled' }),
+        {
+          status: 499,
+          headers: { 'content-type': 'application/json' },
+        },
+      );
+    throw error;
   }
-  return response;
 }
 
 export const supabase: SupabaseClient | null =

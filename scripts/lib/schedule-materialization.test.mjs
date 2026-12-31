@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPublishedManifest as buildManifest } from './published-rosters.mjs';
+import { enrichmentFixture } from './enrichment-fixture.mjs';
 import { schedulePlan, scheduleSql } from './schedule-materialization.mjs';
 test('confirmed schedules have stable identities, split program times, and exact provenance', async () => {
-  const manifest = await buildManifest();
+  const { manifest } = enrichmentFixture();
   const plan = schedulePlan(manifest, '00000000-0000-4000-8000-000000000001');
   assert.equal(plan.games.length, 129);
   assert.equal(new Set(plan.games.map((g) => g.id)).size, 129);

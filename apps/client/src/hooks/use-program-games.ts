@@ -6,7 +6,11 @@ import { useSession } from '@/providers/session-provider';
 export interface ProgramGame {
   id: string;
   starts_at: string;
-  status: 'scheduled' | 'in_progress';
+  status: 'scheduled' | 'in_progress' | 'final';
+  home_score?: number | null;
+  away_score?: number | null;
+  official_url?: string | null;
+  source_url?: string | null;
   schedule_confirmed: boolean;
   opponent: string;
   home: boolean;
@@ -16,6 +20,7 @@ export interface ProgramGames {
   competition_id: string;
   live: ProgramGame | null;
   next: ProgramGame | null;
+  recent?: ProgramGame | null;
 }
 
 export function useProgramGames(competitionIds: readonly string[]) {

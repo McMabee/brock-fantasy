@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last revised:** October 30, 2026\
+**Last revised:** December 21, 2026\
 **Contact:** [Brock Fantasy support](mailto:bfa.support64@gmail.com)\
 **Privacy contact:** [tymabee@proton.me](mailto:tymabee@proton.me)
 
@@ -17,6 +17,13 @@ We use information to authenticate users, operate leagues and league chat, calcu
 explain fantasy results, send service communications, respond to requests, investigate
 abuse, and protect the service. We do not sell personal information, display advertising, or
 use advertising trackers.
+
+The fantasy app also uses cookie-free Vercel Web Analytics to understand aggregate
+visits and page views. Page URLs are grouped by screen and stripped of query strings,
+fragments and record identifiers before collection. We do not send account identities,
+chat content or custom user-identification events to this analytics service. Vercel
+processes request metadata for aggregate referrer, coarse geography, browser and device
+reports. This integration does not instrument the separate association website.
 
 ## Information we handle
 
@@ -108,7 +115,7 @@ Account authentication and database services in the United States, region us-wes
 
 ### Vercel
 
-Web hosting and request processing. [Privacy information](https://vercel.com/legal/privacy-policy).
+Web hosting, request processing and cookie-free aggregate Web Analytics for the fantasy app. Vercel describes analytics visitor identifiers as request-derived hashes discarded after 24 hours; aggregate report history depends on the project's plan. [Privacy information](https://vercel.com/legal/privacy-policy) and [analytics details](https://vercel.com/docs/analytics/privacy-policy).
 
 ### Resend
 

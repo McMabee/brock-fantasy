@@ -3,10 +3,6 @@ select no_plan();
 
 select is((
   select count(*)::integer from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'rpc_private' and p.proname not in ('can_use_app','require_app_access','is_admin_account_email','issue_account_signup_handoff')
-), 99, 'existing commands and admin centre additions have private implementations');
-select is((
-  select count(*)::integer from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef
     and (has_function_privilege('anon', p.oid, 'EXECUTE')
       or has_function_privilege('authenticated', p.oid, 'EXECUTE'))

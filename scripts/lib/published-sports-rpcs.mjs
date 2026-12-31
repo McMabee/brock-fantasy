@@ -1,8 +1,16 @@
-const migration = '20261029153800_published_rankings_and_program_games.sql';
+const migration =
+  '20261029153800_published_rankings_and_program_games.sql and all January update migrations through 20261221001433';
 const reads = [
   ['get_published_preseason_ranking_seasons', {}],
   ['get_published_preseason_rankings', { p_season: null }],
   ['get_upcoming_program_games', { p_competition_ids: [] }],
+  ['get_league_workspace', { p_league_id: '00000000-0000-0000-0000-000000000000' }],
+  ['get_january_context', {}],
+  ['get_january_league', { p_league_id: '00000000-0000-0000-0000-000000000000' }],
+  ['get_direct_conversation', { p_league_id: '00000000-0000-0000-0000-000000000000' }],
+  ['get_activity_email_preferences', {}],
+  ['get_direct_message_reports', {}],
+  ['get_week_rankings', { p_season: '2026-27', p_week: 1 }],
 ];
 
 export async function verifyPublishedSportsRpcs(config, fetchImpl = fetch) {

@@ -144,7 +144,7 @@ export default function RankingPublicationScreen() {
             body="— No ranking snapshot is available for this season."
           />
         ) : null}
-        <RankingTables rows={review.data?.rows ?? []} />
+        <RankingTables supporting rows={review.data?.rows ?? []} />
         {review.data?.canPublish && review.data.preview && review.data.rows.length ? (
           <Card style={{ gap: 14 }}>
             <Text style={ui.title}>Publish reviewed snapshot</Text>

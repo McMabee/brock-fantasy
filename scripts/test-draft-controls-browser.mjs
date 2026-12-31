@@ -42,6 +42,7 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
 const errors = [];
+let lastPage;
 await mkdir('test-results/draft-controls', { recursive: true });
 try {
   for (const theme of ['dark', 'light']) {
@@ -140,6 +141,19 @@ try {
       if (url.pathname === '/api/data/supabase') {
         const query = new URL(url.searchParams.get('path'), origin);
         const table = query.pathname.split('/').at(-1);
+        if (table === 'get_league_workspace') {
+          currentDraftReads++;
+          return reply({
+            league: {
+              ...league(),
+              league_mode: 'classic',
+              draft_mode: 'live',
+              draft_setup_state: 'ready',
+            },
+            teams,
+            draft: { id: did, league_id: lid, status: paused ? 'paused' : 'active' },
+          });
+        }
         if (table === 'get_notification_snapshot') {
           notificationReads++;
           return reply({ notifications: [], unreadCount: 0 });
@@ -167,6 +181,7 @@ try {
       return reply({});
     });
     const page = await context.newPage();
+    lastPage = page;
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(origin + '/draft/' + did);
     await page.getByRole('heading', { name: 'Draft paused', exact: true }).waitFor();
@@ -256,7 +271,9 @@ try {
     replaced = true;
     await page.reload();
     await page.waitForURL('**/league/' + lid);
-    await page.getByRole('link', { name: 'Open draft room', exact: true }).first().waitFor();
+    const draftLink = page.getByRole('link', { name: 'Enter draft', exact: true }).first();
+    await draftLink.waitFor();
+    assert.equal(await draftLink.getAttribute('href'), '/draft/' + did);
     assert.ok(currentDraftReads > 0);
     assert.equal(
       await page
@@ -270,6 +287,14 @@ try {
   console.log(
     'PASS: reset league lookup, commissioner resume/pause, retries, disconnect, member access, old-link redirect, dark/light and responsive layouts',
   );
+} catch (error) {
+  if (lastPage && !lastPage.isClosed()) {
+    console.error(
+      JSON.stringify({ url: lastPage.url(), body: await lastPage.locator('body').innerText() }),
+    );
+    await lastPage.screenshot({ path: 'test-results/draft-controls/failure.png', fullPage: true });
+  }
+  throw error;
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));

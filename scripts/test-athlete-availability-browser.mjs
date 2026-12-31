@@ -335,18 +335,19 @@ try {
       await page.screenshot({ path: shot, fullPage: true });
       report.screenshots.push(shot);
       await page.goto(`${origin}/players`);
+      await page.getByRole('tab', { name: 'Player directory', exact: true }).click();
       await page.getByLabel('Player status', { exact: true }).selectOption('injured');
       await expect(page.getByRole('link').filter({ hasText: 'Bravo Forward' })).toBeVisible();
       await expect(page.getByRole('link').filter({ hasText: 'Alpha Forward' })).toHaveCount(0);
       await page.getByLabel('Player status', { exact: true }).selectOption('all');
-      await page.getByRole('button', { name: 'Preseason rankings', exact: true }).click();
+      await page.getByRole('tab', { name: 'Player rankings', exact: true }).click();
       await expect(
         page.getByRole('table', { name: 'Hockey Hockey forward preseason rankings' }),
       ).toBeVisible();
-      await page.getByLabel('Player status', { exact: true }).selectOption('injured');
+      await expect(page.getByLabel('Player status', { exact: true })).toHaveCount(0);
       await expect(page.getByRole('table').first()).toContainText('#1');
       await expect(page.getByRole('table').first()).toContainText('Bravo Forward');
-      await expect(page.getByRole('table').first()).not.toContainText('Alpha Forward');
+      await expect(page.getByRole('table').first()).toContainText('Alpha Forward');
       await page.goto(`${origin}/players/${players[0].id}`);
       await expect(page.getByText('Active', { exact: true })).toBeVisible();
       await expect(page.getByText('ACTIVE', { exact: true })).toHaveCount(0);

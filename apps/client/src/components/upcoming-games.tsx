@@ -5,8 +5,10 @@ import { Card, useUiStyles } from './ui';
 import { PendingConfirmation } from './player-insights';
 import { RANKING_SPORTS } from '@/lib/player-program';
 import type { ProgramGame, ProgramGames } from '@/hooks/use-program-games';
+import { Linking, Pressable } from 'react-native';
 
-const SPORT_ICONS = { hockey: '🏒', basketball: '🏀', volleyball: '🏐' } as const;
+import { Icon } from './icon';
+import { useThemeColors } from '@/providers/theme-provider';
 
 export function ProgramGameCell({ games }: { games: ProgramGames | undefined }) {
   const ui = useUiStyles();
@@ -17,6 +19,9 @@ export function ProgramGameCell({ games }: { games: ProgramGames | undefined }) 
         {game.neutral || game.home ? 'vs.' : '@'} {game.opponent}
       </Text>
       <Text style={ui.body}>
+        {game.status === 'final'
+          ? `${game.home ? game.home_score : game.away_score} – ${game.home ? game.away_score : game.home_score} · Final · `
+          : ''}
         {new Date(game.starts_at).toLocaleString('en-CA', {
           timeZone: 'America/Toronto',
           weekday: 'short',
@@ -29,10 +34,21 @@ export function ProgramGameCell({ games }: { games: ProgramGames | undefined }) 
       </Text>
       {game.neutral ? <Text style={ui.body}>Neutral site</Text> : null}
       {!game.schedule_confirmed ? <PendingConfirmation /> : null}
+      {game.official_url ? (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => void Linking.openURL(game.official_url!)}
+        >
+          <Text style={[ui.body, { textDecorationLine: 'underline' }]}>OUA game centre ↗</Text>
+        </Pressable>
+      ) : (
+        <Text style={[ui.body, { fontSize: 11 }]}>Official game link pending verification</Text>
+      )}
     </View>
   );
   return (
-    <View style={{ gap: 20 }}>
+    <View style={{ gap: 16 }}>
+      {games?.recent ? fixture(games.recent, false) : null}
       {games?.live ? fixture(games.live, true) : null}
       {games?.next ? (
         fixture(games.next, false)
@@ -51,6 +67,7 @@ export function UpcomingGames({
   games: Readonly<Record<string, ProgramGames>>;
 }) {
   const ui = useUiStyles();
+  const colors = useThemeColors();
   // - Index programs once so each sport and division uses a constant time lookup
   const byProgram = new Map(competitions.map((item) => [`${item.sport}:${item.division}`, item]));
   return (
@@ -71,9 +88,7 @@ export function UpcomingGames({
             cells: [
               <ProgramGameCell key="women" games={women ? games[women.id] : undefined} />,
               <View key="sport" style={{ gap: 8, alignItems: 'center' }}>
-                <Text accessible={false} style={{ fontSize: 28 }}>
-                  {SPORT_ICONS[sport.value]}
-                </Text>
+                <Icon name={sport.value} color={colors.muted} size={24} />
                 <Text style={ui.label}>{sport.label}</Text>
               </View>,
               <ProgramGameCell key="men" games={men ? games[men.id] : undefined} />,

@@ -14,7 +14,7 @@ const day = (value) =>
     day: '2-digit',
   }).format(new Date(value));
 
-export function planOfficialSchedule(html, source, existing) {
+export function planOfficialSchedule(html, source, existing, now = Date.now()) {
   const rows = parseOfficialSchedule(html, source.program, { url: source.url });
   const raw = [
     ...html.matchAll(
@@ -101,7 +101,7 @@ export function planOfficialSchedule(html, source, existing) {
     if (
       game.official_schedule_key &&
       !assigned.has(game.id) &&
-      Date.parse(game.starts_at) > Date.now() &&
+      Date.parse(game.starts_at) > now &&
       !['cancelled', 'postponed'].includes(game.status)
     )
       issues.push(`Previously synced fixture missing from source: ${game.id}`);

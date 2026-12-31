@@ -456,7 +456,11 @@ export default function DraftRoomScreen() {
             }
             tone="info"
           />
-          <Text accessibilityRole="header" style={[styles.title, !wide && { fontSize: 24 }]}>
+          <Text
+            accessibilityRole="header"
+            aria-level={2}
+            style={[styles.title, !wide && { fontSize: 24 }]}
+          >
             {data.leagueName ? data.leagueName + ' Draft' : 'Loading draft…'}
           </Text>
           <Text style={styles.meta}>

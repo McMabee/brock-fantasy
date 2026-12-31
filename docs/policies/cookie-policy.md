@@ -1,9 +1,17 @@
 # Cookies and device storage
 
-**Last revised:** October 29, 2026\
+**Last revised:** December 21, 2026\
 **Contact:** [Brock Fantasy support](mailto:bfa.support64@gmail.com)
 
-Brock Fantasy uses necessary cookies and device storage to provide account access, protect requests and operate the features you choose. Optional appearance preferences are stored only with your permission. We do not use advertising cookies, analytics trackers or visitor profiling.
+Brock Fantasy uses necessary cookies and device storage to provide account access, protect requests and operate the features you choose. Optional appearance preferences are stored only with your permission. The fantasy app uses cookie-free Vercel Web Analytics for aggregate traffic statistics. We do not use advertising cookies or send custom user-identification events.
+
+## Cookie-free web analytics
+
+Vercel Web Analytics measures visits and page views in the fantasy app without analytics cookies. Our integration groups record-specific pages by screen and removes query strings, fragments, league IDs, athlete IDs and other record identifiers from page URLs. Only known screen routes are counted; account details, chat content, email addresses and custom identification events are not sent as analytics event data.
+
+Vercel processes request metadata to produce aggregate traffic reports, including referring sites, coarse geography, browser and device information. Vercel describes its visitor identifier as a request-derived hash discarded after 24 hours. Aggregate report history follows the project's Vercel plan. See [Vercel's analytics privacy information](https://vercel.com/docs/analytics/privacy-policy).
+
+Necessary only and Allow preferences control optional appearance storage separately from these cookie-free counts. The association website is not instrumented by this fantasy-app analytics integration.
 
 ## Necessary storage
 

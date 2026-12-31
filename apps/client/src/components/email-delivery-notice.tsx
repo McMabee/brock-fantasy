@@ -8,7 +8,7 @@ import {
 export function EmailDeliveryNotice({ recipient = false }: { recipient?: boolean }) {
   return (
     <View accessibilityRole="alert" style={styles.notice}>
-      <Text accessibilityRole="header" style={styles.title}>
+      <Text accessibilityRole="header" aria-level={2} style={styles.title}>
         {recipient ? 'Important: Ask the recipient to check spam and junk' : EMAIL_DELIVERY_TITLE}
       </Text>
       <Text style={styles.body}>

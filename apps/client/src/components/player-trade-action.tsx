@@ -132,7 +132,7 @@ export function PlayerTradeAction({
         >
           <Card style={{ width: '100%', maxWidth: 600, maxHeight: '90%' }}>
             <ScrollView contentContainerStyle={{ gap: 14 }}>
-              <Text accessibilityRole="header" style={ui.title}>
+              <Text accessibilityRole="header" aria-level={2} style={ui.title}>
                 Propose a trade
               </Text>
               {options.length > 1 ? (

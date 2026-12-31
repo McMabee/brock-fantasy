@@ -427,7 +427,7 @@ export function OperationsHistory({ section }: { section: 'runs' | 'alerts' | 'a
         </View>
         {section === 'runs' && kind === 'schedule' && data.data?.legacySources?.length ? (
           <Card style={{ gap: 12 }}>
-            <Text accessibilityRole="header" style={ui.title}>
+            <Text accessibilityRole="header" aria-level={2} style={ui.title}>
               Source health and earlier records
             </Text>
             <Text style={ui.body}>

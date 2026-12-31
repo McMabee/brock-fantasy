@@ -124,18 +124,21 @@ try {
     );
     assert.equal(await page.locator('form').getAttribute('action'), '/api/auth/sign-up');
     assert.equal(await page.getByLabel('Full name', { exact: true }).count(), 1);
-    assert.equal(await page.getByRole('radio').count(), 4);
-    await page.getByRole('radio', { name: 'Yes, varsity athlete', exact: true }).check();
-    assert.equal(
-      await page.getByRole('checkbox', { name: "Women's Volleyball", exact: true }).isEnabled(),
-      true,
-    );
-    await page.getByRole('checkbox', { name: "Women's Volleyball", exact: true }).check();
-    await page.getByRole('radio', { name: 'No, I am neither', exact: true }).check();
-    assert.equal(
-      await page.getByRole('checkbox', { name: "Women's Volleyball", exact: true }).count(),
-      0,
-    );
+    const varsity = page.getByRole('checkbox', {
+      name: 'I am a Brock varsity athlete or coach',
+      exact: true,
+    });
+    const programs = page.getByLabel('Your Brock varsity programs', { exact: true });
+    await varsity.check();
+    await expect(programs).toBeVisible();
+    assert.equal(await page.locator('select[name="varsityRole"] option').count(), 4);
+    await page.locator('select[name="varsityRole"]').selectOption('athlete');
+    const volleyball = page.locator('input[name="varsityPrograms"][value="womens_volleyball"]');
+    await volleyball.check();
+    await expect(volleyball).toBeChecked();
+    await varsity.uncheck();
+    await expect(programs).toBeHidden();
+    await expect(volleyball).not.toBeChecked();
     assert.ok(!/\bbeta\b/iu.test(await page.locator('body').innerText()));
     await page.screenshot({
       path: `${output}/signup-${width}.png`,

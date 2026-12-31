@@ -47,7 +47,7 @@ function NativeSignInScreen() {
       <View style={[styles.layout, width >= 820 && styles.layoutWide]}>
         <View style={styles.copy}>
           <Pill label="2026–27 SEASON" tone="positive" />
-          <Text accessibilityRole="header" style={styles.title}>
+          <Text accessibilityRole="header" aria-level={2} style={styles.title}>
             Sign In
           </Text>
           <Text style={styles.body}>

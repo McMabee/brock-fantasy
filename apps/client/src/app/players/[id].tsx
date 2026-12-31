@@ -1,3 +1,6 @@
+import { AthleteWeeklyLog } from '@/components/athlete-weekly-log';
+import { useLeague } from '@/hooks/use-league';
+import { type SportCode } from '@brock-fantasy/domain';
 import { AthleteStatus } from '@/components/athlete-availability';
 import { HistoricalGameLogs } from '@/components/historical-game-logs';
 import { useThemedStyles, useThemeColors } from '@/providers/theme-provider';
@@ -27,7 +30,7 @@ import { programNames } from '@/lib/player-program';
 import { InfoButton } from '@/components/info-button';
 import { PlayerForecastPanel } from '@/components/player-forecast';
 import { PlayerTradeAction } from '@/components/player-trade-action';
-import { PendingConfirmation, gameTime, projectedPoints } from '@/components/player-insights';
+import { gameTime } from '@/components/player-insights';
 
 interface AthleteRow {
   id: string;
@@ -66,12 +69,6 @@ interface StatRow {
   updated_at: string;
   game: GameRow | readonly GameRow[];
 }
-interface EventRow {
-  game_id: string;
-  points: number;
-  stat_key: string;
-  created_at: string;
-}
 interface HistoryRow {
   season_label: string;
   kind: string;
@@ -87,10 +84,10 @@ export default function PlayerScreen() {
   const access = useRequireUser();
   const { user } = useSession();
   const { id, leagueId } = useLocalSearchParams<{ id: string; leagueId?: string }>();
+  const leagueContext = useLeague(leagueId, undefined, 'summary');
   const [athlete, setAthlete] = useState<AthleteRow | null>(null);
   const [memberships, setMemberships] = useState<readonly MembershipRow[]>([]);
   const [stats, setStats] = useState<readonly StatRow[]>([]);
-  const [events, setEvents] = useState<readonly EventRow[]>([]);
   const [history, setHistory] = useState<readonly HistoryRow[]>([]);
   const [upcomingGames, setUpcomingGames] = useState<readonly GameRow[]>([]);
   const [season, setSeason] = useState<string | null>(null);
@@ -106,7 +103,6 @@ export default function PlayerScreen() {
     setAthlete(null);
     setHistory([]);
     setStats([]);
-    setEvents([]);
     setUpcomingGames([]);
     setSeason(null);
     setError(null);
@@ -122,47 +118,36 @@ export default function PlayerScreen() {
       },
     );
     const load = async () => {
-      const [athleteResult, membershipResult, statResult, eventResult, historyResult] =
-        await Promise.all([
-          client
-            .from('athletes')
-            .select('id, display_name, position, jersey_number, status, bio')
-            .eq('id', id)
-            .eq('status', 'active')
-            .single(),
-          client
-            .from('athlete_seasons')
-            .select('competition_id, team_id, positions, season:fantasy_seasons!inner(label)')
-            .eq('season.label', BETA_SEASON)
-            .eq('athlete_id', id),
-          client
-            .from('normalized_player_game_stats')
-            .select(
-              'game_id, stats, fantasy_points, complete, missing_stats, updated_at, game:games!inner(id, starts_at, status)',
-            )
-            .eq('athlete_id', id)
-            .order('updated_at', { ascending: false })
-            .limit(100),
-          client
-            .from('fantasy_point_events')
-            .select('game_id, points, stat_key, created_at')
-            .eq('athlete_id', id)
-            .order('created_at', { ascending: false })
-            .limit(500),
-          client
-            .from('athlete_season_summaries')
-            .select('*')
-            .eq('athlete_id', id)
-            .order('season_label', { ascending: false }),
-        ]);
+      const [athleteResult, membershipResult, statResult, historyResult] = await Promise.all([
+        client
+          .from('athletes')
+          .select('id, display_name, position, jersey_number, status, bio')
+          .eq('id', id)
+          .eq('status', 'active')
+          .single(),
+        client
+          .from('athlete_seasons')
+          .select('competition_id, team_id, positions, season:fantasy_seasons!inner(label)')
+          .eq('season.label', BETA_SEASON)
+          .eq('athlete_id', id),
+        client
+          .from('normalized_player_game_stats')
+          .select(
+            'game_id, stats, fantasy_points, complete, missing_stats, updated_at, game:games!inner(id, starts_at, status)',
+          )
+          .eq('athlete_id', id)
+          .order('updated_at', { ascending: false })
+          .limit(100),
+        client
+          .from('athlete_season_summaries')
+          .select('*')
+          .eq('athlete_id', id)
+          .order('season_label', { ascending: false }),
+      ]);
       if (cancelled) return;
       setLoading(false);
       const firstError =
-        athleteResult.error ??
-        membershipResult.error ??
-        statResult.error ??
-        eventResult.error ??
-        historyResult.error;
+        athleteResult.error ?? membershipResult.error ?? statResult.error ?? historyResult.error;
       if (firstError) {
         setError('This player record is unavailable. Return to the roster list and try again.');
         return;
@@ -171,7 +156,6 @@ export default function PlayerScreen() {
       const nextMemberships = (membershipResult.data ?? []) as unknown as MembershipRow[];
       setMemberships(nextMemberships);
       setStats(statResult.data ?? []);
-      setEvents(eventResult.data ?? []);
       setHistory(historyResult.data ?? []);
       const teams = [...new Set(nextMemberships.map((membership) => membership.team_id))];
       if (teams.length) {
@@ -235,14 +219,12 @@ export default function PlayerScreen() {
       .sort((left, right) => Date.parse(left.game.starts_at) - Date.parse(right.game.starts_at))[0]
       ?.game;
   const total = logs.reduce((sum, line) => sum + (line.scored ?? 0), 0);
-  const lastUpdated = stats[0]?.updated_at;
   const metrics = playerMetrics(athlete?.bio ?? {}, history, BETA_SEASON);
   const baseline = gameProjection(metrics.projectedPoints, metrics.projectedGames);
   const visibleHistory = useMemo(
     () => history.filter((item) => !season || item.season_label === season),
     [history, season],
   );
-  const shownEvents = events.slice(0, 50);
 
   return (
     <AppShell
@@ -275,10 +257,10 @@ export default function PlayerScreen() {
           <Card style={styles.playerHero}>
             <DraftPlayerPhoto
               player={{ displayName: athlete.display_name, bio: athlete.bio }}
-              size={112}
+              size={72}
               eager
             />
-            <View style={{ flex: 1, minWidth: 150, gap: 8 }}>
+            <View style={{ flex: 1, minWidth: 120, gap: 8 }}>
               <Text style={uiStyles.body}>
                 {programNames[String(athlete.bio.program)] ?? 'Brock athlete'},{' '}
                 {athlete.bio.sourcePosition ?? athlete.position}
@@ -293,22 +275,22 @@ export default function PlayerScreen() {
               <Text style={uiStyles.body}>Height, {metrics.heightLabel}</Text>
             </View>
           </Card>
-          <View style={styles.summary}>
-            <Card style={styles.metric}>
+          <Card style={styles.summary}>
+            <View style={styles.metric}>
               <View style={styles.metricHeading}>
-                <Text style={styles.metricLabel}>{BETA_SEASON} PROJECTED FP</Text>
+                <Text style={styles.metricLabel}>{BETA_SEASON} projected FP</Text>
                 <InfoButton topic="projection" />
               </View>
               <Text style={styles.metricValue}>{metrics.projectedPoints ?? '—'}</Text>
-            </Card>
-            <Card style={styles.metric}>
+            </View>
+            <View style={styles.metric}>
               <View style={styles.metricHeading}>
-                <Text style={styles.metricLabel}>CURRENT POINTS</Text>
+                <Text style={styles.metricLabel}>Current points</Text>
                 <InfoButton topic="points" />
               </View>
               <Text style={styles.metricValue}>{formatFantasyPoints(total)}</Text>
-            </Card>
-            <Card style={styles.metric}>
+            </View>
+            <View style={styles.metric}>
               <View style={styles.metricHeading}>
                 <Text style={styles.metricLabel}>ADP</Text>
                 <InfoButton topic="adp" />
@@ -321,10 +303,10 @@ export default function PlayerScreen() {
                   {adpError}
                 </Text>
               ) : null}
-            </Card>
-            <Card style={styles.metric}>
+            </View>
+            <View style={styles.metric}>
               <View style={styles.metricHeading}>
-                <Text style={styles.metricLabel}>NEXT GAME / LOCK</Text>
+                <Text style={styles.metricLabel}>Next game / lock</Text>
                 <InfoButton topic="locks" />
               </View>
               <Text style={styles.next}>
@@ -333,88 +315,10 @@ export default function PlayerScreen() {
               <Text style={styles.note}>
                 Locks at scheduled game start and unlocks when that game is marked finished.
               </Text>
-            </Card>
-          </View>
-          <PlayerTradeAction athleteId={id} leagueId={leagueId} />
-          <SectionTitle
-            title="Season schedule and game log"
-            detail={`${memberships.flatMap((membership) => membership.positions).join(' / ') || athlete.position}, ${lastUpdated ? `updated ${new Date(lastUpdated).toLocaleString()}` : 'No current statistics'}`}
-          />
-          {!logs.length ? (
-            <EmptyState
-              title="No game logs"
-              body="Regular-season and confirmed playoff fixtures appear here as schedules are synced."
-            />
-          ) : (
-            <Card>
-              {logs.map((line, index) => (
-                <View
-                  key={line.game_id}
-                  style={[styles.log, index === logs.length - 1 && uiStyles.lastRow]}
-                >
-                  <View style={styles.logCopy}>
-                    <Text style={styles.logDate}>{gameTime(line.game.starts_at)}</Text>
-                    <Text style={styles.note}>
-                      {line.game.neutral_site
-                        ? 'Neutral, vs '
-                        : line.game.home_team_id &&
-                            memberships.some(
-                              (membership) => membership.team_id === line.game.home_team_id,
-                            )
-                          ? 'vs '
-                          : '@ '}
-                      {firstRelated(
-                        memberships.some(
-                          (membership) => membership.team_id === line.game.home_team_id,
-                        )
-                          ? line.game.away
-                          : line.game.home,
-                      )?.name ?? 'Opponent pending'}
-                      , {line.game.status}
-                    </Text>
-                    {line.game.schedule_confirmed === false ? <PendingConfirmation /> : null}
-                    {Object.keys(line.stats).length ? (
-                      <Text style={styles.note}>
-                        {Object.entries(line.stats)
-                          .map(([key, value]) => `${key.replaceAll('_', ' ')}: ${value ?? '—'}`)
-                          .join(', ')}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <Text style={styles.points}>
-                    {line.complete && line.scored !== null
-                      ? `${formatFantasyPoints(line.scored)} pts`
-                      : ['cancelled', 'postponed'].includes(line.game.status)
-                        ? line.game.status
-                        : Date.parse(line.game.starts_at) <= Date.now()
-                          ? `Stats pending, estimate ${projectedPoints(baseline)}`
-                          : `Projected: ${projectedPoints(baseline)}`}
-                  </Text>
-                </View>
-              ))}
-            </Card>
-          )}
-          <SectionTitle
-            title="Scoring breakdown"
-            detail="How each game contributes to your score"
-          />
-          <Card>
-            {shownEvents.map((event, index) => (
-              <View
-                key={`${event.game_id}-${event.stat_key}-${index}`}
-                style={[styles.event, index === shownEvents.length - 1 && uiStyles.lastRow]}
-              >
-                <Text style={styles.eventKey}>{event.stat_key.replaceAll('_', ' ')}</Text>
-                <Text style={styles.points}>
-                  {event.points >= 0 ? '+' : ''}
-                  {formatFantasyPoints(event.points)}
-                </Text>
-              </View>
-            ))}
-            {!events.length ? (
-              <Text style={uiStyles.body}>No scoring events have been published.</Text>
-            ) : null}
+            </View>
           </Card>
+          <PlayerTradeAction athleteId={id} leagueId={leagueId} />
+          <HistoricalGameLogs athleteId={id} />
           <SectionTitle
             title="Season history and supplied projections"
             detail="Historical totals never score active fantasy teams"
@@ -422,13 +326,13 @@ export default function PlayerScreen() {
           {history.length ? (
             <View style={styles.seasons}>
               {[...new Set(history.map((item) => item.season_label))].map((label) => (
-                <Text
+                <ActionButton
                   key={label}
+                  label={label}
+                  size="compact"
+                  variant={season === label ? 'primary' : 'secondary'}
                   onPress={() => setSeason(label)}
-                  style={[styles.season, season === label && styles.seasonSelected]}
-                >
-                  {label}
-                </Text>
+                />
               ))}
             </View>
           ) : null}
@@ -453,9 +357,25 @@ export default function PlayerScreen() {
               </Text>
             ) : null}
           </Card>
+          <AthleteWeeklyLog
+            logs={logs}
+            baseline={baseline}
+            positions={memberships.flatMap((membership) => membership.positions)}
+            sport={
+              ((typeof athlete.bio.program === 'string' ? athlete.bio.program : 'mens_hockey')
+                .split('_')
+                .at(-1) ?? 'hockey') as SportCode
+            }
+            januaryRuleVersion={leagueContext.league?.januaryRuleVersion}
+            januaryMode={
+              leagueContext.league?.leagueMode === 'brock_budget' ||
+              leagueContext.league?.leagueMode === 'brock_select'
+                ? leagueContext.league.leagueMode
+                : undefined
+            }
+          />
           <View style={{ marginTop: 24, gap: 24 }}>
             <PlayerForecastPanel athleteId={id} />
-            <HistoricalGameLogs athleteId={id} />
           </View>
         </>
       )}
@@ -477,8 +397,8 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       marginBottom: 20,
     },
     error: { fontFamily: 'Inter', color: colors.text, fontSize: 12, marginBottom: 12 },
-    summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 22 },
-    metric: { flex: 1, minWidth: 190, gap: 5 },
+    summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginBottom: 24 },
+    metric: { flexGrow: 1, flexBasis: 112, minWidth: 0, gap: 4 },
     metricHeading: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -486,15 +406,23 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       gap: 8,
     },
     metricLabel: {
+      flex: 1,
+      minWidth: 0,
       fontFamily: 'Inter',
       color: colors.muted,
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
-      letterSpacing: 1,
+      letterSpacing: 0,
     },
-    metricValue: { fontFamily: 'Inter', color: colors.text, fontWeight: '900', fontSize: 28 },
+    metricValue: {
+      fontFamily: 'Inter',
+      color: colors.text,
+      fontWeight: '900',
+      fontSize: 24,
+      fontVariant: ['tabular-nums'],
+    },
     next: { fontFamily: 'Inter', color: colors.text, fontWeight: '700', fontSize: 13 },
-    note: { fontFamily: 'Inter', color: colors.muted, fontSize: 10, lineHeight: 15 },
+    note: { fontFamily: 'Inter', color: colors.muted, fontSize: 12, lineHeight: 18 },
     log: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -537,16 +465,4 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       borderBottomWidth: StyleSheet.hairlineWidth,
     },
     seasons: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 8 },
-    season: {
-      fontFamily: 'Inter',
-      color: colors.text,
-      borderColor: colors.border,
-      borderWidth: 1,
-      borderRadius: 999,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      fontSize: 10,
-      fontWeight: '700',
-    },
-    seasonSelected: { borderColor: colors.red },
   });

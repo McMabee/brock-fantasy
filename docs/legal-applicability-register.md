@@ -15,7 +15,11 @@ Users have one contact: tymabee@proton.me
 ## Operating facts and review boundaries
 
 The operator describes an independent, free Canadian volunteer project with no
-advertising, analytics, profiling, sale of information, paid contests or cash prizes
+advertising, sale of information, paid contests or cash prizes
+On December 21, 2026, the user authorized cookie-free Vercel Web Analytics in the
+fantasy app for aggregate visits and page views with record identifiers and query
+strings removed from page URLs and no custom user-identification events
+This factual update does not replace the operator's applicability review
 There are no confirmed employees or institutional operators in this assessment
 These facts must be reconfirmed before publication and when the scope changes
 

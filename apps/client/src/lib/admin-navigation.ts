@@ -1,6 +1,7 @@
 export const adminRoutes = [
   '/admin',
   '/admin/athletes',
+  '/admin/message-reports',
   '/admin/games',
   '/admin/import',
   '/admin/accounts',

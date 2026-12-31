@@ -1,3 +1,6 @@
+import { WorkspaceFrame as AppShell } from '@/components/workspace-frame';
+import { useWorkspaceEmbedded } from '@/components/workspace-frame';
+import { CompactLineup } from '@/components/compact-lineup';
 import { AthleteStatus } from '@/components/athlete-availability';
 import { newCommandKey } from '../../lib/command-key';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -5,7 +8,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, Text, View } from 'react-native';
 import {
   ActionButton,
-  AppShell,
   Card,
   ErrorState,
   LoadingState,
@@ -54,6 +56,7 @@ interface BetaLineup {
 const requestLineup = createSingleFlight<{ data: unknown; error: { message: string } | null }>();
 
 export default function BetaLineupScreen() {
+  const embedded = useWorkspaceEmbedded();
   const ui = useUiStyles();
   const colors = useThemeColors();
   const { width } = useResponsiveDimensions();
@@ -61,8 +64,12 @@ export default function BetaLineupScreen() {
   useRequireUser();
   const { user, readScope } = useSession();
   const active = useScreenActive();
-  const { leagueId } = useLocalSearchParams<{ leagueId: string }>();
-  const leagueData = useLeague(leagueId);
+  const { leagueId: routedLeagueId, id } = useLocalSearchParams<{
+    leagueId?: string;
+    id?: string;
+  }>();
+  const leagueId = routedLeagueId ?? id ?? '';
+  const leagueData = useLeague(leagueId, undefined, 'summary');
   const insights = usePlayerInsights(leagueData.league?.playerPoolId);
   const [lineup, setLineup] = useState<BetaLineup | null>(null);
   const [slots, setSlots] = useState<readonly SlotRule[]>([]);
@@ -322,6 +329,26 @@ export default function BetaLineupScreen() {
     }
   };
 
+  if (embedded && lineup && leagueData.myTeamId)
+    return (
+      <CompactLineup
+        teamId={leagueData.myTeamId}
+        entries={lineup.entries}
+        slots={slots}
+        assignment={assignment}
+        activeWeek={lineup.period?.number}
+        players={insights.byId}
+        saving={saving}
+        dirty={dirty && !conflictReview}
+        message={message}
+        onMove={move}
+        onSave={() => void save()}
+        onReload={() => {
+          forgetDraft();
+          void load();
+        }}
+      />
+    );
   if (!leagueData.league?.playerPoolId && !leagueData.loading)
     return (
       <AppShell title="Legacy league">
@@ -410,7 +437,7 @@ export default function BetaLineupScreen() {
                     return (
                       <DropZone key={guide.code} onDrop={(sourceId) => move(sourceId, guide.code)}>
                         <Card style={{ gap: 12 }}>
-                          <Text accessibilityRole="header" style={ui.title}>
+                          <Text accessibilityRole="header" aria-level={2} style={ui.title}>
                             {rosterSlotLabel(
                               guide.code,
                               leagueData.league?.rosterFormat === 'varsity',
@@ -523,7 +550,7 @@ export default function BetaLineupScreen() {
           </View>
           {dirty ? (
             <Card style={{ gap: 14, marginTop: 20 }}>
-              <Text accessibilityRole="header" style={ui.title}>
+              <Text accessibilityRole="header" aria-level={2} style={ui.title}>
                 Pending lineup changes
               </Text>
               <View accessibilityLiveRegion="polite" style={{ gap: 12 }}>

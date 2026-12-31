@@ -36,7 +36,7 @@ export default function AdminScreen() {
             href="/admin/leagues"
             accessibilityRole="link"
             accessibilityLabel="Leagues registered, view league directory"
-            style={{ flex: 1, minWidth: 190 }}
+            style={{ flex: 1, minWidth: 0, flexBasis: 120 }}
           >
             <Metric
               value={leagues.data ? String(leagues.data.openCount) : '—'}
@@ -110,7 +110,7 @@ export default function AdminScreen() {
 
         <View style={[styles.grid, wide && styles.gridWide]}>
           <View style={[styles.main, wide && styles.mainWide]}>
-            <Text accessibilityRole="header" style={styles.sectionTitle}>
+            <Text accessibilityRole="header" aria-level={2} style={styles.sectionTitle}>
               Sports data health
             </Text>
             <Card style={styles.tableCard}>
@@ -134,7 +134,11 @@ export default function AdminScreen() {
               ) : null}
             </Card>
 
-            <Text accessibilityRole="header" style={[styles.sectionTitle, { marginTop: 10 }]}>
+            <Text
+              accessibilityRole="header"
+              aria-level={2}
+              style={[styles.sectionTitle, { marginTop: 10 }]}
+            >
               Recent audit events
             </Text>
             <Card>
@@ -151,12 +155,12 @@ export default function AdminScreen() {
           </View>
 
           <View style={[styles.side, wide && styles.sideWide]}>
-            <Text accessibilityRole="header" style={styles.sectionTitle}>
+            <Text accessibilityRole="header" aria-level={2} style={styles.sectionTitle}>
               Actions
             </Text>
             <Card style={styles.actions}>
               <View style={styles.actionGroup}>
-                <Text accessibilityRole="header" style={styles.actionTitle}>
+                <Text accessibilityRole="header" aria-level={2} style={styles.actionTitle}>
                   Athlete availability
                 </Text>
                 <ActionButton
@@ -164,9 +168,14 @@ export default function AdminScreen() {
                   href="/admin/athletes"
                   variant="secondary"
                 />
+                <ActionButton
+                  label="Review message reports"
+                  href="/admin/message-reports"
+                  variant="secondary"
+                />
               </View>
               <View style={styles.actionGroup}>
-                <Text accessibilityRole="header" style={styles.actionTitle}>
+                <Text accessibilityRole="header" aria-level={2} style={styles.actionTitle}>
                   Varsity participants
                 </Text>
                 <ActionButton
@@ -176,7 +185,7 @@ export default function AdminScreen() {
                 />
               </View>
               <View style={styles.actionGroup}>
-                <Text accessibilityRole="header" style={styles.actionTitle}>
+                <Text accessibilityRole="header" aria-level={2} style={styles.actionTitle}>
                   Game scores and player statistics
                 </Text>
                 <ActionButton label="Update game scores and stats" href="/admin/games" />
@@ -197,7 +206,7 @@ export default function AdminScreen() {
                 />
               </View>
               <View style={styles.actionGroup}>
-                <Text accessibilityRole="header" style={styles.actionTitle}>
+                <Text accessibilityRole="header" aria-level={2} style={styles.actionTitle}>
                   Advanced tools
                 </Text>
                 <ActionButton
@@ -244,7 +253,7 @@ function Metric({
 }) {
   const styles = useThemedStyles(createStyles);
   const card = (
-    <Card style={styles.metric}>
+    <Card surface="flat" style={styles.metric}>
       <Text style={[styles.metricValue, warning && styles.metricWarning]}>{value}</Text>
       <Text style={styles.metricLabel}>{label}</Text>
       <Text style={styles.metricDetail}>{detail}</Text>
@@ -255,7 +264,7 @@ function Metric({
       href={href}
       accessibilityRole="link"
       accessibilityLabel={`View ${label}`}
-      style={{ flex: 1, minWidth: 190 }}
+      style={{ flex: 1, minWidth: 0, flexBasis: 120 }}
     >
       {card}
     </PressableLink>
@@ -267,9 +276,16 @@ function Metric({
 const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
   StyleSheet.create({
     content: { gap: 24 },
-    metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-    metric: { flex: 1, minWidth: 190 },
-    metricValue: { fontFamily: 'Inter', color: colors.text, fontSize: 29, fontWeight: '900' },
+    metrics: {
+      borderBottomColor: colors.border,
+      borderBottomWidth: 1,
+      paddingBottom: 0,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 12,
+    },
+    metric: { flex: 1, minWidth: 0, flexBasis: 120 },
+    metricValue: { fontFamily: 'Inter', color: colors.text, fontSize: 24, fontWeight: '900' },
     metricWarning: { color: colors.accent },
     metricLabel: {
       fontFamily: 'Inter',
@@ -278,7 +294,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       fontWeight: '800',
       marginTop: 5,
     },
-    metricDetail: { fontFamily: 'Inter', color: colors.muted, fontSize: 9, marginTop: 3 },
+    metricDetail: { fontFamily: 'Inter', color: colors.muted, fontSize: 12, marginTop: 3 },
     grid: { gap: 24 },
     gridWide: { flexDirection: 'row', alignItems: 'flex-start' },
     main: { minWidth: 0, gap: 14 },
@@ -298,7 +314,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
     },
     syncCopy: { flex: 1, minWidth: 180 },
     syncName: { fontFamily: 'Inter', color: colors.text, fontSize: 12, fontWeight: '800' },
-    syncMeta: { fontFamily: 'Inter', color: colors.muted, fontSize: 9, marginTop: 3 },
+    syncMeta: { fontFamily: 'Inter', color: colors.muted, fontSize: 12, marginTop: 3 },
     auditRow: {
       flexDirection: 'row',
       gap: 12,
@@ -315,7 +331,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
     },
     auditCopy: { flex: 1 },
     auditDetail: { fontFamily: 'Inter', color: colors.text, fontSize: 11, fontWeight: '700' },
-    auditActor: { fontFamily: 'Inter', color: colors.muted, fontSize: 9, marginTop: 4 },
+    auditActor: { fontFamily: 'Inter', color: colors.muted, fontSize: 12, marginTop: 4 },
     actions: { gap: 24 },
     actionGroup: { gap: 12 },
     actionTitle: {

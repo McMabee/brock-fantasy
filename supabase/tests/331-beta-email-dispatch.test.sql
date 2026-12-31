@@ -1,0 +1,10 @@
+begin;
+select plan(5);
+select ok(not has_function_privilege('anon','beta_private.dispatch_service_email_tick()','execute'),'Anonymous callers cannot dispatch service mail');
+select ok(not has_function_privilege('authenticated','beta_private.dispatch_service_email_tick()','execute'),'Managers cannot dispatch service mail');
+select ok(position('https://beta.brockfantasy.ca/api/service-email/worker' in pg_get_functiondef('beta_private.dispatch_service_email_tick()'::regprocedure))>0,'Approved beta worker is an explicit destination');
+select ok(position('https://play.brockfantasy.ca/api/service-email/worker' in pg_get_functiondef('beta_private.dispatch_service_email_tick()'::regprocedure))>0,'Production rollback destination remains available');
+update beta_private.release_controls set service_email_enabled=false;
+select is(beta_private.dispatch_service_email_tick(),false,'Paused dispatch never makes a network request');
+select * from finish();
+rollback;

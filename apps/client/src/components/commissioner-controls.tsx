@@ -57,11 +57,14 @@ export function CommissionerControls({
   const [deleting, setDeleting] = useState(false);
   const deletePending = useRef(false);
   const authorized = Boolean(user && leagueData.league?.commissionerId === user.id);
+  const january = Boolean(
+    leagueData.league?.leagueMode && leagueData.league.leagueMode !== 'classic',
+  );
 
   const rulesetId = leagueData.league?.rulesetId;
   const savedPickSeconds = leagueData.league?.draftPickSeconds;
   useEffect(() => {
-    if (!supabase || !rulesetId) return;
+    if (!supabase || !rulesetId || january) return;
     let active = true;
     const client = supabase;
     const load = async () => {
@@ -96,7 +99,7 @@ export function CommissionerControls({
     return () => {
       active = false;
     };
-  }, [leagueId, rulesetId, savedPickSeconds]);
+  }, [leagueId, rulesetId, savedPickSeconds, january]);
 
   const validPickDuration =
     /^\d+$/.test(pickDuration) && Number(pickDuration) >= 20 && Number(pickDuration) <= 86400;
@@ -236,170 +239,193 @@ export function CommissionerControls({
           {message}
         </Text>
       ) : null}
-      <SectionTitle title="Draft" detail={`${leagueData.teams.length} managers`} />
-      <Card style={styles.card}>
-        {!leagueData.draftId ? (
-          <DraftSetupPanel leagueId={leagueId} onSaved={leagueData.reload} />
-        ) : null}
-        <Text style={styles.title}>{leagueData.league?.name ?? 'Loading league…'}</Text>
-        <Text style={uiStyles.body}>
-          {config
-            ? `${config.rounds} rounds, ${config.pickSeconds} seconds per pick, snake order`
-            : 'Loading approved rules…'}
-        </Text>
-        {!leagueData.draftId &&
-        leagueData.league?.status === 'setup' &&
-        leagueData.league.draftMode !== 'scheduled_auto' ? (
-          <View style={styles.field}>
-            <Text style={uiStyles.label}>Seconds per pick</Text>
-            <Text style={uiStyles.body}>
-              Set how long each manager has to pick before autodraft takes over. Choose a whole
-              number from 20 to 86,400 seconds.
-            </Text>
-            <TextInput
-              accessibilityLabel="Seconds per draft pick"
-              inputMode="numeric"
-              value={pickDuration}
-              onChangeText={setPickDuration}
-              editable={!working && !deleting}
-              maxLength={5}
-              style={uiStyles.input}
-            />
-            {pickDuration && !validPickDuration ? (
-              <Text accessibilityRole="alert" style={uiStyles.body}>
-                Enter a whole number from 20 to 86,400 seconds.
-              </Text>
-            ) : null}
-            <ActionButton
-              label="Save pick timer"
-              onPress={() => void savePickDuration()}
-              disabled={
-                !config ||
-                !validPickDuration ||
-                Number(pickDuration) === config.pickSeconds ||
-                working ||
-                deleting
-              }
-              variant="secondary"
-            />
-          </View>
-        ) : null}
-        {!leagueData.draftId && leagueData.league?.draftMode !== 'scheduled_auto' ? (
-          <ActionButton
-            label="Start draft"
-            onPress={() => void startDraft()}
-            disabled={
-              !config ||
-              !leagueData.league?.draftMode ||
-              !leagueData.league?.draftMode ||
-              Number(pickDuration) !== config.pickSeconds ||
-              leagueData.teams.length < 2 ||
-              deleting
-            }
-            loading={working}
-          />
-        ) : (
-          <View style={styles.actions}>
-            {leagueData.draftStatus === 'complete' ? (
-              <ActionButton
-                label="View draft results"
-                href={`/draft-results/${leagueData.draftId}`}
-                variant="secondary"
-              />
-            ) : leagueData.draftStatus ? (
-              <ActionButton
-                label="Open draft room"
-                href={`/draft/${leagueData.draftId}`}
-                variant="secondary"
-                disabled={deleting}
-              />
-            ) : null}
-            {leagueData.draftStatus === 'active' ? (
-              <ActionButton
-                label="Pause draft"
-                onPress={() => void changeDraftStatus('pause')}
-                variant="danger"
-                disabled={working || deleting}
-              />
-            ) : null}
-            {leagueData.draftStatus === 'paused' ? (
-              <ActionButton
-                label="Resume draft"
-                onPress={() => void changeDraftStatus('resume')}
-                disabled={working || deleting}
-              />
-            ) : null}
-          </View>
-        )}
-      </Card>
-
-      {leagueData.league?.playerPoolId ? (
-        leagueData.draftStatus === 'complete' && !leagueData.matchups.length ? (
-          <MatchupSetup
-            leagueId={leagueId}
-            teams={leagueData.teams}
-            entryPeriodAvailable={Boolean(leagueData.league?.firstScoringPeriodId)}
-            onCreated={leagueData.reload}
-          />
-        ) : (
-          <Text style={uiStyles.body}>
-            {leagueData.matchups.length
-              ? 'Your matchup schedule was created automatically after the draft.'
-              : 'Matchups will be created automatically when the draft finishes.'}
-          </Text>
-        )
-      ) : leagueData.league?.format === 'head_to_head' ? (
+      {!january ? (
         <>
-          <SectionTitle title="Matchup schedule" detail="Round-robin periods from approved rules" />
+          <SectionTitle title="Draft" detail={`${leagueData.teams.length} managers`} />
           <Card style={styles.card}>
-            <View style={styles.field}>
-              <Text style={uiStyles.label}>First period starts (ISO 8601)</Text>
-              <TextInput
-                accessibilityLabel="First fantasy period start"
-                autoCapitalize="none"
-                onChangeText={setScheduleStart}
-                style={uiStyles.input}
-                value={scheduleStart}
-              />
-            </View>
-            <View style={styles.field}>
-              <Text style={uiStyles.label}>Round-robin cycles</Text>
-              <TextInput
-                accessibilityLabel="Round robin cycle count"
-                inputMode="numeric"
-                onChangeText={setCycles}
-                style={uiStyles.input}
-                value={leagueData.teams.length === 8 ? '1' : cycles}
-                editable={leagueData.teams.length !== 8}
-              />
-            </View>
-            <ActionButton
-              label="Generate schedule"
-              onPress={() => void generateSchedule()}
-              disabled={leagueData.matchups.length > 0 || !leagueData.draftId || deleting}
-              loading={working}
-            />
-            {leagueData.matchups.length > 0 ? (
-              <Text style={styles.note}>
-                {leagueData.matchups.length} matchups already scheduled.
-              </Text>
+            {!leagueData.draftId ? (
+              <DraftSetupPanel leagueId={leagueId} onSaved={leagueData.reload} />
             ) : null}
+            <Text style={styles.title}>{leagueData.league?.name ?? 'Loading league…'}</Text>
+            <Text style={uiStyles.body}>
+              {config
+                ? `${config.rounds} rounds, ${config.pickSeconds} seconds per pick, snake order`
+                : 'Loading approved rules…'}
+            </Text>
+            {!leagueData.draftId &&
+            leagueData.league?.status === 'setup' &&
+            leagueData.league.draftMode !== 'scheduled_auto' ? (
+              <View style={styles.field}>
+                <Text style={uiStyles.label}>Seconds per pick</Text>
+                <Text style={uiStyles.body}>
+                  Set how long each manager has to pick before autodraft takes over. Choose a whole
+                  number from 20 to 86,400 seconds.
+                </Text>
+                <TextInput
+                  accessibilityLabel="Seconds per draft pick"
+                  inputMode="numeric"
+                  value={pickDuration}
+                  onChangeText={setPickDuration}
+                  editable={!working && !deleting}
+                  maxLength={5}
+                  style={uiStyles.input}
+                />
+                {pickDuration && !validPickDuration ? (
+                  <Text accessibilityRole="alert" style={uiStyles.body}>
+                    Enter a whole number from 20 to 86,400 seconds.
+                  </Text>
+                ) : null}
+                <ActionButton
+                  label="Save pick timer"
+                  onPress={() => void savePickDuration()}
+                  disabled={
+                    !config ||
+                    !validPickDuration ||
+                    Number(pickDuration) === config.pickSeconds ||
+                    working ||
+                    deleting
+                  }
+                  variant="secondary"
+                />
+              </View>
+            ) : null}
+            {!leagueData.draftId && leagueData.league?.draftMode !== 'scheduled_auto' ? (
+              <ActionButton
+                label="Start draft"
+                onPress={() => void startDraft()}
+                disabled={
+                  !config ||
+                  !leagueData.league?.draftMode ||
+                  !leagueData.league?.draftMode ||
+                  Number(pickDuration) !== config.pickSeconds ||
+                  leagueData.teams.length < 2 ||
+                  deleting
+                }
+                loading={working}
+              />
+            ) : (
+              <View style={styles.actions}>
+                {leagueData.draftStatus === 'complete' ? (
+                  <ActionButton
+                    label="View draft results"
+                    href={`/draft-results/${leagueData.draftId}`}
+                    variant="secondary"
+                  />
+                ) : leagueData.draftStatus ? (
+                  <ActionButton
+                    label="Open draft room"
+                    href={`/draft/${leagueData.draftId}`}
+                    variant="secondary"
+                    disabled={deleting}
+                  />
+                ) : null}
+                {leagueData.draftStatus === 'active' ? (
+                  <ActionButton
+                    label="Pause draft"
+                    onPress={() => void changeDraftStatus('pause')}
+                    variant="danger"
+                    disabled={working || deleting}
+                  />
+                ) : null}
+                {leagueData.draftStatus === 'paused' ? (
+                  <ActionButton
+                    label="Resume draft"
+                    onPress={() => void changeDraftStatus('resume')}
+                    disabled={working || deleting}
+                  />
+                ) : null}
+              </View>
+            )}
           </Card>
+
+          {leagueData.league?.playerPoolId ? (
+            leagueData.draftStatus === 'complete' && !leagueData.matchups.length ? (
+              <MatchupSetup
+                leagueId={leagueId}
+                teams={leagueData.teams}
+                entryPeriodAvailable={Boolean(leagueData.league?.firstScoringPeriodId)}
+                onCreated={leagueData.reload}
+              />
+            ) : (
+              <Text style={uiStyles.body}>
+                {leagueData.matchups.length
+                  ? 'Your matchup schedule was created automatically after the draft.'
+                  : 'Matchups will be created automatically when the draft finishes.'}
+              </Text>
+            )
+          ) : leagueData.league?.format === 'head_to_head' ? (
+            <>
+              <SectionTitle
+                title="Matchup schedule"
+                detail="Round-robin periods from approved rules"
+              />
+              <Card style={styles.card}>
+                <View style={styles.field}>
+                  <Text style={uiStyles.label}>First period starts (ISO 8601)</Text>
+                  <TextInput
+                    accessibilityLabel="First fantasy period start"
+                    autoCapitalize="none"
+                    onChangeText={setScheduleStart}
+                    style={uiStyles.input}
+                    value={scheduleStart}
+                  />
+                </View>
+                <View style={styles.field}>
+                  <Text style={uiStyles.label}>Round-robin cycles</Text>
+                  <TextInput
+                    accessibilityLabel="Round robin cycle count"
+                    inputMode="numeric"
+                    onChangeText={setCycles}
+                    style={uiStyles.input}
+                    value={leagueData.teams.length === 8 ? '1' : cycles}
+                    editable={leagueData.teams.length !== 8}
+                  />
+                </View>
+                <ActionButton
+                  label="Generate schedule"
+                  onPress={() => void generateSchedule()}
+                  disabled={leagueData.matchups.length > 0 || !leagueData.draftId || deleting}
+                  loading={working}
+                />
+                {leagueData.matchups.length > 0 ? (
+                  <Text style={styles.note}>
+                    {leagueData.matchups.length} matchups already scheduled.
+                  </Text>
+                ) : null}
+              </Card>
+            </>
+          ) : null}
         </>
-      ) : null}
+      ) : (
+        <Card style={styles.card}>
+          <Text style={styles.title}>Weekly competition controls</Text>
+          <Text style={uiStyles.body}>
+            Managers make independent selections. Weekly locks and scoring follow the published
+            January calendar. Share the invitation before competition begins.
+          </Text>
+          <ActionButton
+            label="January rules and calendar"
+            href="/rules?section=january"
+            variant="secondary"
+          />
+        </Card>
+      )}
       {authorized && leagueData.league ? (
         <>
           <Card style={styles.card}>
-            <Text accessibilityRole="header" style={styles.title}>
+            <Text accessibilityRole="header" aria-level={2} style={styles.title}>
               Delete league
             </Text>
             <Text style={uiStyles.body}>
-              Permanently delete {leagueData.league.name} and every manager’s fantasy team, draft,
-              roster, matchups, and league chat. This cannot be undone.
+              Permanently delete {leagueData.league.name} and every manager’s fantasy team,{' '}
+              {january
+                ? 'weekly rosters, scores, and messages'
+                : 'draft, roster, matchups, and league chat'}
+              . This cannot be undone.
             </Text>
             {deletion?.leagueId === leagueId ? (
               <>
-                <Text accessibilityRole="header" style={styles.title}>
+                <Text accessibilityRole="header" aria-level={2} style={styles.title}>
                   Confirm league deletion
                 </Text>
                 <View style={styles.field}>

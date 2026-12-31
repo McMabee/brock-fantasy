@@ -1,0 +1,54 @@
+{
+  "checkedAt": "2026-12-31T02:23:05.570333+00:00",
+  "origin": "https://beta.brockfantasy.ca",
+  "projectRef": "fdovowiihxowzatewxgv",
+  "migration": "20261231020613_relax_select_flex_projections.sql",
+  "change": "Remove Select FLEX season-projection ranking while retaining weekly captain eligibility",
+  "validation": {
+    "domainTests": 67,
+    "supportingTests": 134,
+    "databaseAssertions": 1423,
+    "databaseTestFiles": 38,
+    "syntheticUiSuites": 8,
+    "januaryBrowserCases": 10,
+    "januaryAccessibilityScans": 30,
+    "localHttpConcurrentManagers": 50,
+    "typecheck": true,
+    "lint": true,
+    "format": true,
+    "sqlSyntax": true,
+    "databaseLint": true,
+    "securityAdvisors": true,
+    "betaBoundary": true,
+    "webExport": true,
+    "androidExport": true,
+    "iosExport": true,
+    "bundleGzipKiB": 680,
+    "bundleChunks": 53
+  },
+  "liveReadOnlyVerification": {
+    "previousRuleRejectionReproduced": true,
+    "higherProjectedFlexValidatedAfterMigration": true,
+    "savedRosterAndScoreDataUnchanged": true,
+    "captainResolverUnchanged": true,
+    "scoringFunctionUnchanged": true,
+    "existingRosters": 4,
+    "existingSlots": 36,
+    "existingScores": 0
+  },
+  "backup": {
+    "encrypted": true,
+    "restoredExportHashesVerified": true
+  },
+  "hostedSignedInSaveTested": false,
+  "ownerAcceptance": "Personal beta testing pending",
+  "rulesHydrationFollowUp": {
+    "staticOverviewMatchedBeforeClientTopicSelection": true,
+    "directTopicsCovered": ["january", "scoring"],
+    "topicSwitchingCovered": true,
+    "unknownTopicFallbackCovered": true,
+    "checkedAt": "2026-12-31T02:30:39.246878+00:00",
+    "januaryBrowserCases": 10,
+    "browserRuntimeErrors": 0
+  }
+}

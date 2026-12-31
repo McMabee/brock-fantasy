@@ -2,9 +2,9 @@
   "name": "brock-fantasy",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@10.13.1",
+  "packageManager": "pnpm@10.34.10",
   "engines": {
-    "node": ">=22.12"
+    "node": "24.x"
   },
   "scripts": {
     "test:auth-layout:browser": "node scripts/test-auth-layout-browser.mjs",
@@ -26,8 +26,8 @@
     "smoke:mobile": "pnpm --filter @brock-fantasy/client smoke:mobile",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "policies:generate": "python scripts/export-public-policy-web.py",
-    "policies:check": "python scripts/export-public-policy-web.py --check && node scripts/test-public-policies.mjs",
+    "policies:generate": "python scripts/export-public-policy-web.py --app-only",
+    "policies:check": "python scripts/export-public-policy-web.py --check --app-only && node scripts/test-public-policies.mjs --app-only",
     "test:policies:browser": "node scripts/test-policy-pages-browser.mjs",
     "lint": "eslint .",
     "lint:sql": "node scripts/validate-sql.mjs",
@@ -73,23 +73,34 @@
     "check": "pnpm format:check && pnpm lint && pnpm lint:sql && pnpm typecheck && pnpm test && pnpm test:beta-boundary && pnpm build:web && pnpm verify:web-env-boundary && pnpm test:web-auth:local && pnpm test:admin:local && pnpm smoke:mobile",
     "test:launch:browser": "node --experimental-strip-types scripts/test-launch-browser.mjs",
     "test:privacy:browser": "node scripts/test-privacy-accessibility-browser.mjs",
-    "test:scheduled-auto:local": "node scripts/test-registration-migrations.mjs --automatic-drafts"
+    "test:analytics:browser": "node scripts/test-web-analytics-browser.mjs",
+    "test:scheduled-auto:local": "node scripts/test-registration-migrations.mjs --automatic-drafts",
+    "cleanup:check": "knip --include files,exports,types,dependencies,duplicates",
+    "cleanup:fix": "knip --fix --fix-type exports,types --no-exit-code",
+    "test:january:local": "supabase test db supabase/tests/330-january-and-messages.test.sql",
+    "verify:bundle": "node scripts/verify-bundle-budget.mjs",
+    "test:january:browser": "node scripts/test-january-browser.mjs",
+    "test:january:http:local": "node scripts/test-january-http-local.mjs",
+    "verify:january:hosted": "node scripts/verify-january-hosted.mjs",
+    "verify:email:hosted": "node scripts/verify-email-hosted.mjs",
+    "review:oua-links": "node scripts/review-oua-links.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
     "@eslint/js": "9.39.5",
     "@playwright/test": "1.64.0",
     "@types/node": "22.19.17",
-    "@vitest/coverage-v8": "5.0.1",
+    "@vitest/coverage-v8": "5.1.2",
     "cheerio": "1.2.0",
     "eslint": "9.39.5",
     "globals": "17.12.0",
+    "knip": "6.53.0",
     "pgsql-parser": "18.2.6",
     "prettier": "3.9.6",
     "supabase": "2.117.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.70.0",
-    "vitest": "5.0.1"
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
   },
   "dependencies": {
     "@vercel/functions": "3.9.11",

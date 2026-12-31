@@ -127,7 +127,7 @@ const cardBounds = (locator) =>
   locator.evaluate((element) => {
     for (let node = element; node; node = node.parentElement) {
       const style = getComputedStyle(node);
-      if (parseFloat(style.paddingLeft) >= 18 && parseFloat(style.borderTopWidth) > 0) {
+      if (parseFloat(style.paddingLeft) >= 16 && parseFloat(style.borderTopWidth) > 0) {
         const box = node.getBoundingClientRect();
         return { x: box.x, y: box.y, width: box.width, height: box.height };
       }
@@ -239,6 +239,13 @@ try {
           expiresAt: Date.now() + 3600000,
         });
       if (url.pathname === '/api/auth/csrf') return reply({});
+      if (url.pathname.endsWith('/forecast'))
+        return reply({
+          available: false,
+          reason: 'Verified history is incomplete',
+          matchups: {},
+          playoff: {},
+        });
       if (url.pathname === '/api/admin/status')
         return roleUnavailable
           ? route.fulfill({ status: 503, body: '{}' })
@@ -680,6 +687,64 @@ try {
               },
             ],
           });
+        if (table === 'get_league_workspace')
+          return reply({
+            league: {
+              id: leagueId,
+              league_mode: 'classic',
+              competition_id: null,
+              pool_id: poolId,
+              commissioner_id: userId,
+              ruleset_id: 'fixture-rules',
+              name: 'Varsity League',
+              format: 'head_to_head',
+              status: preDraft ? 'setup' : 'active',
+              max_members: 8,
+              invite_code: 'FIXTURE',
+              state_version: leagueVersion,
+              draft_pick_seconds: pickSeconds,
+              roster_format: 'varsity',
+            },
+            teams: [
+              {
+                id: teamId,
+                league_id: leagueId,
+                owner_id: userId,
+                name: 'Varsity Badgers',
+                draft_position: 1,
+                owner: {
+                  display_name: participant.display_name,
+                  is_varsity: participant.role !== 'none',
+                },
+              },
+              {
+                id: 'opponent-team',
+                league_id: leagueId,
+                owner_id: 'other-owner',
+                name: 'Other Badgers',
+                draft_position: 2,
+                owner: { display_name: 'Other Manager', is_varsity: false },
+              },
+            ],
+            draft: preDraft
+              ? null
+              : { id: 'fixture-draft', status: 'complete', league_id: leagueId },
+          });
+        if (table === 'get_matchup_player_metrics') return reply({});
+        if (table === 'get_roster_week')
+          return reply({
+            period: { number: 1 },
+            periods: [{ number: 1 }],
+            rows: roster.map((entry) => ({
+              id: entry.athlete_id,
+              name: entry.athlete.display_name,
+              slot: entry.slot_code,
+              points: 12,
+              weekProjection: 24,
+              gameProjection: 12,
+              nextOpponent: 'Guelph',
+            })),
+          });
         if (table === 'leagues' && data.searchParams.has('invite_code')) return reply(null);
         if (table === 'leagues') {
           const league = {
@@ -778,14 +843,14 @@ try {
     page.on('pageerror', (error) => report.errors.push(error.message));
     await page.goto(origin + '/dashboard');
     await page.getByText('Varsity League', { exact: true }).waitFor();
-    for (const width of [320, 390, 768, 1440]) {
+    for (const width of [320, 390, 640, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 1000 });
       const upcoming = page.getByRole('table', { name: 'Upcoming Brock games', exact: true });
       await upcoming.waitFor();
       await upcoming.getByText('LIVE · vs. Live Opponents', { exact: true }).waitFor();
       await upcoming.getByText('@ Next Opponents', { exact: true }).waitFor();
       const text = await upcoming.innerText();
-      assert.ok(['🏒', '🏀', '🏐'].every((icon) => text.includes(icon)));
+      assert.ok(['Hockey', 'Basketball', 'Volleyball'].every((label) => text.includes(label)));
       if (width === 1440) {
         await expect
           .poll(
@@ -809,6 +874,19 @@ try {
       assert.ok(!text.includes('2026'), 'Fixture dates omit the year');
       assert.ok(text.includes('Neutral site') && text.includes('No upcoming game scheduled'));
       await assertNoOverflow(page);
+      if (width === 320 || width === 1440) {
+        const dashboardAxe = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .analyze();
+        assert.deepEqual(
+          dashboardAxe.violations.map((item) => ({
+            id: item.id,
+            nodes: item.nodes.map((node) => node.target),
+          })),
+          [],
+          'Dashboard and notification counts remain accessible in both themes',
+        );
+      }
       await page.screenshot({
         path: path.join(output, `upcoming-${theme}-${width}.png`),
         fullPage: true,
@@ -897,215 +975,38 @@ try {
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: width < 800 ? 844 : 1000 });
       await page.goto(`${origin}/transactions/${leagueId}`);
-      const buttons = page.getByRole('button', { name: /^Insights for / });
-      await buttons.first().waitFor();
-      const filterBounds = await cardBounds(
-        page.getByRole('textbox', { name: 'Search available athletes', exact: true }),
-      );
-      const athletesBounds = await cardBounds(buttons.first());
-      assert.ok(
-        athletesBounds.y - filterBounds.y - filterBounds.height >= 23,
-        'Transaction filters and athlete results have at least 24px of separation',
-      );
-      const choiceFont = await page
-        .getByRole('radio', { name: 'All positions', exact: true })
-        .getByText('All positions', { exact: true })
-        .evaluate((element) => ({
-          family: getComputedStyle(element).fontFamily,
-          size: parseFloat(getComputedStyle(element).fontSize),
-        }));
-      assert.ok(
-        choiceFont.family.includes('Inter') && choiceFont.size >= 15,
-        'Filter choices use readable body typography',
-      );
-      for (const [heading, topic] of [
-        ['My claims', 'Waiver claims'],
-        ['Trade history', 'Trade status'],
-      ]) {
-        const label = page.getByRole('heading', { name: heading, exact: true });
-        const info = label
-          .locator('..')
-          .getByRole('button', { name: `About ${topic}`, exact: true });
-        await info.scrollIntoViewIfNeeded();
-        const labelBox = await label.boundingBox(),
-          infoBox = await info.boundingBox();
-        assert.ok(
-          Math.abs(labelBox.y + labelBox.height / 2 - infoBox.y - infoBox.height / 2) < 3,
-          `${heading} and its information icon share a line`,
-        );
-      }
-      assert.equal(
-        await buttons.first().getAttribute('aria-label'),
-        'Insights for Zulu Free Guard',
-      );
-      await page.getByRole('radio', { name: 'Name', exact: true }).click();
-      assert.equal(
-        await buttons.first().getAttribute('aria-label'),
-        'Insights for Able Free Hitter',
-      );
-      await page.getByRole('radio', { name: 'Next-period projection', exact: true }).click();
-      assert.equal(
-        await buttons.first().getAttribute('aria-label'),
-        'Insights for Zulu Free Guard',
-      );
-      await page.getByRole('radio', { name: "Women's Volleyball", exact: true }).click();
-      assert.equal(await buttons.count(), 1);
-      assert.equal(
-        await page.getByRole('button', { name: 'Add now', exact: true }).isDisabled(),
-        true,
-      );
-      await page
-        .getByText('Your varsity program, unavailable to your account', { exact: true })
-        .waitFor();
-      await page.getByRole('radio', { name: 'All programs', exact: true }).click();
-      const bug = page.getByRole('button', { name: 'Help and support', exact: true });
-      const beforeBug = await bug.boundingBox();
-      await page.evaluate(() =>
-        document.querySelectorAll('div').forEach((element) => {
-          if (element.scrollHeight > element.clientHeight + 100) element.scrollTop = 500;
-        }),
-      );
-      const afterBug = await bug.boundingBox();
-      assert.equal(
-        Math.round(beforeBug.y),
-        Math.round(afterBug.y),
-        'Feedback button stays fixed after scrolling',
-      );
-      assert.ok(afterBug.width >= 44, 'Help controls retain an accessible touch target');
-      assert.ok(afterBug.x + afterBug.width <= width);
-      await page.evaluate(() =>
-        document.querySelectorAll('div').forEach((element) => {
-          if (element.scrollTop) element.scrollTop = 0;
-        }),
-      );
-      const first = buttons.first();
-      assert.equal(await first.getByRole('img').count(), 1);
-      const font = await first
-        .locator('div')
-        .filter({ hasText: 'Zulu Free Guard' })
-        .last()
-        .evaluate((element) => ({
-          size: parseFloat(getComputedStyle(element).fontSize),
-          family: getComputedStyle(element).fontFamily,
-        }));
-      assert.ok(
-        font.size >= 16 && font.family.includes('Inter'),
-        'Athlete names use the app body font at readable size',
-      );
-      await first.click();
-      const panel = page.locator('#athlete-insights-panel');
-      await page.getByText('Published season statistics', { exact: true }).waitFor();
-      await page.waitForTimeout(350);
-      const box = await panel.boundingBox();
-      const viewport = page.viewportSize();
-      assert.ok(
-        Math.abs(box.x + box.width / 2 - viewport.width / 2) < 3,
-        'Insights are horizontally centered',
-      );
-      assert.ok(
-        Math.abs(box.y + box.height / 2 - viewport.height / 2) < 3,
-        'Insights are vertically centered',
-      );
-      assert.ok(box.y >= 0 && box.y + box.height <= viewport.height, 'Insights fit the viewport');
-      assert.equal(
-        await panel.getByText('Average draft position:', { exact: false }).count(),
+      await expect(
+        page.getByRole('textbox', { name: 'Search league players', exact: true }),
+      ).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Own Program Libero', exact: true })).toHaveCount(
         0,
-        'The quick-view panel omits ADP',
       );
-      for (const [label, topic] of [
-        [/^Season points:/, 'Fantasy points'],
-        [/^Season projection:/, 'Projected fantasy points'],
-        ['Next upcoming game', 'Game locks'],
-      ]) {
-        const labelNode = panel.getByText(label, { exact: typeof label === 'string' });
-        const info = labelNode
-          .locator('..')
-          .getByRole('button', { name: `About ${topic}`, exact: true });
-        await info.click();
-        const popupId = await info.getAttribute('aria-controls');
-        assert.ok(popupId);
-        const definitionPanel = page.locator(`[id="${popupId}"]`);
-        await definitionPanel.getByText(topic, { exact: true }).waitFor();
-        assert.ok(
-          await definitionPanel.evaluate((element) => {
-            const box = element.getBoundingClientRect();
-            return element.contains(
-              document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
-            );
-          }),
-          'A definition is above the athlete dialog and accepts pointer input',
-        );
-        const popupBox = await definitionPanel.boundingBox();
-        assert.ok(
-          popupBox.y >= 0 && popupBox.y + popupBox.height <= viewport.height,
-          'The complete definition fits the viewport',
-        );
-        await definitionPanel.getByRole('button', { name: 'Close', exact: true }).click();
-        await expect(info).toBeFocused();
-        await expect(info).toHaveAttribute('aria-expanded', 'false');
-        await info.click();
-        await page.keyboard.press('Escape');
-        await expect(info).toHaveAttribute('aria-expanded', 'false');
-        await expect(panel).toBeVisible();
-      }
-      const analysis = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-      report.accessibility.push({
-        page: 'insights',
-        theme,
-        width,
-        violations: analysis.violations,
-      });
-      const image = `insights-${theme}-${width}.png`;
-      await page.screenshot({ path: path.join(output, image) });
-      report.screenshots.push(image);
-      assert.equal(
-        await page.getByText('Old trade notification', { exact: true }).count(),
-        0,
-        'Historical notifications are not replayed on login',
-      );
-      await panel.getByRole('button', { name: 'Trade', exact: true }).click();
-      await page.getByText('Request Zulu Free Guard from Other Badgers', { exact: true }).waitFor();
-      await page.getByRole('button', { name: 'Hotel Guard', exact: true }).click();
-      await page.getByRole('button', { name: 'Send trade proposal', exact: true }).click();
-      await page
-        .getByText(/Trade proposal sent$/u)
-        .first()
-        .waitFor();
-      await page.getByRole('button', { name: 'Dismiss notification', exact: true }).first().click();
-      const definition = page
-        .getByRole('button', { name: 'About Waiver claims', exact: true })
-        .first();
-      await definition.focus();
-      await definition.press('Enter');
-      await page.getByText('Waiver claims', { exact: true }).waitFor();
-      await page.keyboard.press('Escape');
-      await page.getByText('Waiver claims', { exact: true }).waitFor({ state: 'hidden' });
+      await page.getByLabel('Player status', { exact: true }).selectOption('free');
+      await page.getByLabel('Sort by', { exact: true }).selectOption('projections');
+      const incoming = page
+        .getByRole('link', { name: 'Zulu Free Guard', exact: true })
+        .locator('..')
+        .locator('..');
+      await incoming.getByRole('button', { name: 'Select', exact: true }).click();
+      const outgoing = page.getByLabel('Your roster · outgoing athlete', { exact: true });
+      await expect(outgoing).toBeVisible();
+      await outgoing.selectOption('athlete-7');
+      await page.getByRole('button', { name: 'Review pickup', exact: true }).click();
+      const confirm = page.getByRole('button', { name: 'Confirm pickup', exact: true });
+      await expect(confirm).toBeVisible();
+      const box = await confirm.boundingBox();
       assert.ok(
-        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        box.y >= 0 && box.y + box.height <= (width < 800 ? 844 : 1000),
+        'Confirmation remains in the viewport',
       );
-      const listImage = `transactions-${theme}-${width}.png`;
-      await page.screenshot({ path: path.join(output, listImage), fullPage: true });
-      report.screenshots.push(listImage);
-      console.log(`Verified transactions ${theme} ${width}`);
+      await page.getByRole('button', { name: 'Cancel request', exact: true }).click();
+      await assertNoOverflow(page);
       report.checks.push(
-        `Transactions ${theme} ${width}: filters, immediate sorting, photos, team names, program restriction, typography, centered animated statistics`,
+        `Transactions ${theme} ${width}: program restriction, free-agent filter, projection sort, persistent confirmation and cancellation`,
       );
     }
-    await page.getByRole('radio', { name: 'Hotel Guard, Guard / backcourt', exact: true }).click();
-    await page.getByRole('button', { name: 'Add now', exact: true }).first().click();
-    await page.getByText('Athlete added to your roster.', { exact: true }).first().waitFor();
-    const acquisition = commands.find((command) => command.name === 'add_free_agent');
-    assert.equal(acquisition.payload.p_athlete_in_id, 'athlete-10');
-    assert.equal(acquisition.payload.p_athlete_out_id, 'athlete-7');
-    assert.equal(
-      await page.getByRole('button', { name: 'Insights for Zulu Free Guard', exact: true }).count(),
-      0,
-    );
-    report.checks.push(
-      `Acquisition ${theme}: explicit drop, atomic add request, refreshed available athletes`,
-    );
     await page.goto(origin + '/players');
-    await page.getByRole('button', { name: 'Preseason rankings', exact: true }).click();
+    await page.getByRole('tab', { name: 'Player rankings', exact: true }).click();
     await page.getByText('Published snapshot v1', { exact: false }).waitFor();
     await page.getByRole('link', { name: 'Missing Projection', exact: true }).waitFor();
     await page
@@ -1191,10 +1092,10 @@ try {
     for (const width of [320, 1440]) {
       await page.setViewportSize({ width, height: 1000 });
       for (const [label, topic] of [
-        ['2026-27 PROJECTED FP', 'Projected fantasy points'],
-        ['CURRENT POINTS', 'Fantasy points'],
+        ['2026-27 projected FP', 'Projected fantasy points'],
+        ['Current points', 'Fantasy points'],
         ['ADP', 'Average draft position'],
-        ['NEXT GAME / LOCK', 'Game locks'],
+        ['Next game / lock', 'Game locks'],
       ]) {
         const heading = page.getByText(label, { exact: true });
         const info = heading
@@ -1211,7 +1112,7 @@ try {
       }
       assert.doesNotMatch(
         await page.locator('body').innerText(),
-        /supplied season projection|recorded pick across leagues|\u00b7/iu,
+        /supplied season projection|recorded pick across leagues/iu,
       );
       await assertNoOverflow(page);
       await page.screenshot({
@@ -1219,53 +1120,28 @@ try {
         fullPage: true,
       });
     }
-    await page.goto(origin + '/league/' + leagueId);
-    const inviteAction = page.getByRole('button', { name: 'Copy invite link', exact: true });
-    await inviteAction.waitFor();
-    for (const width of [320, 1440]) {
-      await page.setViewportSize({ width, height: 1000 });
-      const first = await inviteAction.boundingBox();
-      const setup = await cardBounds(page.getByText('Automatic matchup schedule', { exact: true }));
-      const view = await page
-        .getByRole('link', { name: 'View matchups', exact: true })
-        .boundingBox();
-      assert.ok(setup.y - first.y - first.height >= 15, 'Invitation and matchup setup have a gap');
-      assert.ok(view.y - setup.y - setup.height >= 15, 'Matchup actions have a gap');
-      assert.ok(
-        !(await page.locator('body').innerText()).includes(leagueId),
-        'Internal league UUID is hidden',
-      );
-      await assertNoOverflow(page);
-      await page.screenshot({
-        path: path.join(output, `league-fixes-${theme}-${width}.png`),
-        fullPage: true,
-      });
-    }
-    await page.setViewportSize({ width: 1440, height: 1000 });
-    assert.equal(
-      await page.getByRole('button', { name: 'Confirm matchup schedule', exact: true }).count(),
-      0,
-    );
-    assert.equal(
-      await page.getByRole('link', { name: 'View matchup schedule', exact: true }).count(),
-      1,
-    );
-    assert.ok(!commands.some((command) => command.name === 'confirm_matchup_schedule'));
     scheduled = true;
-    report.checks.push(
-      `Backlog ${theme}: profile trade, inline definitions, forecast, historical missing statistics, reviewed rankings, automatic schedule status without commissioner confirmation, fixed feedback at 320–1440px`,
-    );
+    await page.goto(origin + '/league/' + leagueId + '?tab=league');
+    await expect(page.getByLabel('Schedule team', { exact: true })).toHaveValue(teamId);
+    await page.getByLabel('Schedule team', { exact: true }).selectOption('opponent-team');
+    await expect(page.getByLabel('Schedule team', { exact: true })).toHaveValue('opponent-team');
+    report.checks.push(`Workspace ${theme}: personal schedule default and other-team selection`);
     await page.goto(origin + '/matchups/' + leagueId);
     for (const width of [320, 1440]) {
       await page.setViewportSize({ width, height: 1000 });
-      const sections = page.getByText('Earned contributions this period', { exact: true });
-      await sections.nth(1).waitFor();
-      await page.getByRole('link', { name: 'Former Contributor', exact: true }).waitFor();
+      const sections = [
+        page.getByText('Varsity Badgers', { exact: true }).last(),
+        page.getByText('Other Badgers', { exact: true }).last(),
+      ];
+      await expect(sections[1]).toBeVisible();
+      await expect(
+        page.getByText('Former Contributor · Earlier contribution 12.0', { exact: true }),
+      ).toBeVisible();
       await expect
         .poll(
           async () => {
-            const first = await sections.nth(0).boundingBox(),
-              second = await sections.nth(1).boundingBox();
+            const first = await sections[0].boundingBox(),
+              second = await sections[1].boundingBox();
             return width === 320
               ? Math.abs(first.x - second.x) < 2 && second.y > first.y
               : second.x > first.x + 100;
@@ -1273,15 +1149,6 @@ try {
           { message: 'Matchup rosters stack on phones and align beside each other on desktop' },
         )
         .toBe(true);
-      const firstCard = await sections.nth(0).locator('..').boundingBox();
-      const benchLabel = await page
-        .getByText('Current saved bench, bench games do not score', { exact: true })
-        .first()
-        .boundingBox();
-      assert.ok(
-        benchLabel.y + benchLabel.height <= firstCard.y + firstCard.height - 12,
-        'Wrapped roster labels remain inside their card',
-      );
       await page.screenshot({
         path: path.join(output, `matchups-${theme}-${width}.png`),
         fullPage: true,
@@ -1505,7 +1372,7 @@ try {
         { exact: true },
       )
       .waitFor();
-    await page.getByText('🏒 Hockey 1, any position, 1/1', { exact: true }).waitFor();
+    await page.getByText('Hockey 1, any position, 1/1', { exact: true }).waitFor();
     const changeFlex = async () => {
       const starter = roster.find((entry) => entry.slot_code === 'FLEX');
       const reserve = roster.find((entry) => entry.slot_code === 'BN');

@@ -1,0 +1,74 @@
+name: Weekly repository cleanup
+
+on:
+  schedule:
+    - cron: '23 13 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: weekly-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Prepare the review branch
+        run: |
+          git config user.name 'Ty Mabee'
+          git config user.email '57272439+McMabee@users.noreply.github.com'
+          if git show-ref --verify --quiet refs/remotes/origin/chore/weekly-cleanup; then
+            git switch --create chore/weekly-cleanup origin/chore/weekly-cleanup
+            git merge --no-edit origin/main
+          else
+            git switch --create chore/weekly-cleanup origin/main
+          fi
+      - name: Remove unused internal exports and types
+        run: |
+          pnpm cleanup:fix
+          pnpm exec prettier --write apps/client/src packages/domain/src
+      - name: Validate proposed cleanup
+        run: |
+          pnpm lint
+          pnpm typecheck
+          pnpm --filter @brock-fantasy/domain test
+          pnpm test:import
+          pnpm build:ui-fixture
+          pnpm verify:web-env-boundary
+      - name: Open or update the cleanup pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then
+            echo 'No safe cleanup changes found' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git add -- apps/client/src packages/domain/src
+          git commit -m 'chore(cleanup): remove unused internal exports and types'
+          git push --set-upstream origin chore/weekly-cleanup
+          if ! gh pr list --head chore/weekly-cleanup --state open --json number --jq '.[0].number' | grep -q '[0-9]'; then
+            cat > /tmp/cleanup-body.md <<'BODY'
+          Remove unused internal exports and types identified by the configured dependency graph
+
+          Validation includes lint, type checks, domain and import tests, and a browser-fixture build
+
+          Files, public package entrypoints, native/web variants, migrations, source data, and operational scripts are excluded from automatic deletion
+          BODY
+            gh pr create --base main --head chore/weekly-cleanup --title 'chore(cleanup): remove unused internal exports and types' --body-file /tmp/cleanup-body.md
+          fi

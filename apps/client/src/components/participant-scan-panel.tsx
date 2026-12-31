@@ -131,7 +131,7 @@ export function ParticipantScanPanel({
   );
   return (
     <Card style={{ gap: 14 }}>
-      <Text accessibilityRole="header" style={ui.title}>
+      <Text accessibilityRole="header" aria-level={2} style={ui.title}>
         Participant scan
       </Text>
       <Text style={ui.body}>
@@ -271,7 +271,7 @@ export function ParticipantScanPanel({
             key={best.user_id}
             style={{ gap: 10, borderTopWidth: 1, borderColor: colors.border, paddingTop: 14 }}
           >
-            <Text accessibilityRole="header" style={ui.title}>
+            <Text accessibilityRole="header" aria-level={2} style={ui.title}>
               {best.display_name} · {best.score}/100
             </Text>
             <Text style={ui.body}>{best.email}</Text>

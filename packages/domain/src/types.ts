@@ -71,6 +71,7 @@ export interface Athlete {
 }
 
 export interface League {
+  leagueMode?: import('./january').LeagueMode;
   id: UUID;
   /** Legacy leagues retain one competition; beta leagues use playerPoolId. */
   competitionId: UUID | null;
@@ -80,7 +81,10 @@ export interface League {
   format: LeagueFormat;
   status: LeagueStatus;
   rulesetId: UUID;
-  maxMembers: number;
+  maxMembers: number | null;
+  officialJanuary?: boolean;
+  januaryRuleVersion?: string;
+  memberCount?: number;
   inviteCode: string;
   stateVersion?: number;
   draftScheduledFor?: string;
@@ -180,6 +184,7 @@ export interface FantasyPointEvent {
 }
 
 export interface MatchupResult {
+  stage?: 'regular' | 'semifinal' | 'championship' | 'third' | 'placement';
   startsAt?: string;
   endsAt?: string;
   id: UUID;

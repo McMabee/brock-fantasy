@@ -8,8 +8,6 @@ import { supabase } from '@/lib/supabase';
 import { ROSTER_GUIDE } from '@/lib/roster-guide';
 import type { AdminRankingRow } from '@/lib/admin-rankings';
 import { useSession } from '@/providers/session-provider';
-import { AvailabilityControls } from './athlete-availability';
-import type { AvailabilityFilter } from '@/lib/athlete-availability';
 
 interface PublishedRankings {
   season: string | null;
@@ -29,7 +27,7 @@ export function PreseasonRankings() {
   const [position, setPosition] = useState('all');
   const [sport, setSport] = useState('all');
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<AvailabilityFilter>('all');
+  const [week, setWeek] = useState('season');
   const [retry, setRetry] = useState(0);
   const ui = useUiStyles();
   useEffect(() => {
@@ -39,14 +37,18 @@ export function PreseasonRankings() {
       const catalog = await supabase.rpc('get_published_preseason_ranking_seasons');
       if (catalog.error) throw catalog.error;
       const seasons = (catalog.data as { seasons: string[] }).seasons;
-      const result = await supabase.rpc('get_published_preseason_rankings', {
-        p_season: season || null,
-      });
+      const result = await supabase.rpc(
+        week === 'season' ? 'get_published_preseason_rankings' : 'get_week_rankings',
+        {
+          p_season: season || null,
+          ...(week !== 'season' ? { p_week: Number(week) } : {}),
+        },
+      );
       if (result.error) throw result.error;
       if (active)
         setState({
           scope: readScope,
-          selected: season,
+          selected: `${season}:${week}`,
           seasons,
           data: result.data as PublishedRankings,
           error: false,
@@ -54,13 +56,19 @@ export function PreseasonRankings() {
     };
     void load().catch(() => {
       if (active)
-        setState({ scope: readScope, selected: season, seasons: [], data: null, error: true });
+        setState({
+          scope: readScope,
+          selected: `${season}:${week}`,
+          seasons: [],
+          data: null,
+          error: true,
+        });
     });
     return () => {
       active = false;
     };
-  }, [user?.id, readScope, season, retry]);
-  if (!state || state.scope !== readScope || state.selected !== season)
+  }, [user?.id, readScope, season, week, retry]);
+  if (!state || state.scope !== readScope || state.selected !== `${season}:${week}`)
     return <LoadingState label="Loading preseason rankings" />;
   if (state.error)
     return (
@@ -78,8 +86,8 @@ export function PreseasonRankings() {
   const prefix = RANKING_SPORTS.find((item) => item.value === sport)?.prefix;
   return (
     <View style={{ gap: 18 }}>
-      <Text accessibilityRole="header" style={ui.title}>
-        Preseason position rankings
+      <Text accessibilityRole="header" aria-level={2} style={ui.title}>
+        Player rankings
       </Text>
       <Text style={ui.body}>
         Published season projections, with women’s and men’s athletes ranked alongside each other
@@ -101,6 +109,18 @@ export function PreseasonRankings() {
         options={state.seasons.map((value) => ({ value, label: value }))}
         disabled={!state.seasons.length}
         onChange={setSeason}
+      />
+      <AdminSelect
+        label="Ranking period"
+        value={week}
+        options={[
+          { value: 'season', label: 'Season projections' },
+          ...Array.from({ length: 10 }, (_, i) => ({
+            value: String(i + 1),
+            label: `Week ${i + 1} · Published points`,
+          })),
+        ]}
+        onChange={setWeek}
       />
       <TextInput
         accessibilityLabel="Search preseason rankings"
@@ -138,9 +158,7 @@ export function PreseasonRankings() {
           />
         </View>
       </View>
-      <AvailabilityControls filter={statusFilter} onFilter={setStatusFilter} />
       <RankingTables
-        availabilityFilter={statusFilter}
         rows={state.data?.rows ?? []}
         sport={sport}
         position={position}

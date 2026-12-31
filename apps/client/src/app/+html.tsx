@@ -9,6 +9,7 @@ export default function RootHtml({ children }: PropsWithChildren) {
         <title>Brock Fantasy</title>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="color-scheme" content="dark light" />
+        <meta name="referrer" content="strict-origin" />
         <ScrollViewStyleReset />
         <link rel="stylesheet" href="/ui/theme.css" />
         <link rel="stylesheet" href="/ui/privacy.css" />

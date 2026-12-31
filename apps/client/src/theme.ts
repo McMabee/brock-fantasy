@@ -1,4 +1,4 @@
-import type { TextStyle, ViewStyle } from 'react-native';
+import type { TextStyle } from 'react-native';
 import { Platform } from 'react-native';
 
 export type ThemeMode = 'light' | 'dark';
@@ -18,6 +18,10 @@ export const palettes = {
     muted: '#53607B',
     link: '#355A9A',
     danger: '#AF0010',
+    success: '#17643A',
+    successSoft: '#E7F3EB',
+    warning: '#795000',
+    warningSoft: '#FFF3D6',
     info: '#1C2D5D',
     white: '#FFFFFF',
     black: '#000000',
@@ -41,6 +45,10 @@ export const palettes = {
     muted: '#C8C9CB',
     link: '#C8D6FF',
     danger: '#FF6977',
+    success: '#9CE5B5',
+    successSoft: '#142D23',
+    warning: '#F5D48A',
+    warningSoft: '#302817',
     info: '#FFFFFF',
     white: '#FFFFFF',
     black: '#000000',
@@ -59,23 +67,19 @@ const token = (name: ColorToken): string =>
     ? `var(--bf-${name.replace(/[A-Z]/gu, (value) => `-${value.toLowerCase()}`)}, ${palettes.dark[name]})`
     : palettes.dark[name];
 
-// React Native Web resolves CSS custom properties at paint time. That keeps existing
-// StyleSheet declarations responsive to the theme toggle without browser token storage.
+// - Resolve web tokens at paint time so existing style sheets follow the theme
 export const colors = Object.fromEntries(
   (Object.keys(palettes.light) as ColorToken[]).map((name) => [name, token(name)]),
 ) as { readonly [Name in ColorToken]: string };
 
-export const radii = { sm: 12, md: 16, lg: 16, pill: 999 } as const;
+export const radii = { sm: 4, md: 8, lg: 12, pill: 999 } as const;
+export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
+export const controls = {
+  compact: { minHeight: 44, fontSize: 14, paddingHorizontal: 12 },
+  default: { minHeight: 48, fontSize: 16, paddingHorizontal: 16 },
+} as const;
 export const fonts = { body: 'Inter', display: 'BarlowCondensed' } as const;
 export const motion = { feedback: 150, content: 200, panel: 250 } as const;
-
-export const shadow: ViewStyle = {
-  shadowColor: '#000000',
-  shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 0.12,
-  shadowRadius: 18,
-  elevation: 5,
-};
 
 export const heading: TextStyle = {
   color: colors.text,

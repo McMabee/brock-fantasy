@@ -13,10 +13,21 @@ test('deployed read RPCs are required to deny anonymous execution', async () => 
     calls.push({ url, ...options });
     return Response.json({ code: '42501' }, { status: 401 });
   });
-  assert.equal(result.length, 3);
+  assert.equal(result.length, 10);
   assert.deepEqual(
     calls.map((call) => JSON.parse(call.body)),
-    [{}, { p_season: null }, { p_competition_ids: [] }],
+    [
+      {},
+      { p_season: null },
+      { p_competition_ids: [] },
+      { p_league_id: '00000000-0000-0000-0000-000000000000' },
+      {},
+      { p_league_id: '00000000-0000-0000-0000-000000000000' },
+      { p_league_id: '00000000-0000-0000-0000-000000000000' },
+      {},
+      {},
+      { p_season: '2026-27', p_week: 1 },
+    ],
   );
   assert.ok(calls.every((call) => call.method === 'POST' && !call.headers.authorization));
 });
@@ -60,5 +71,5 @@ test('transient failures have bounded retries and never reveal credentials or re
       return true;
     },
   );
-  assert.equal(failures, 6);
+  assert.equal(failures, 20);
 });

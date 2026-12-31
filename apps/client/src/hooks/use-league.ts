@@ -5,7 +5,15 @@ import type {
   MatchupResult,
   StandingsRow,
 } from '@brock-fantasy/domain';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  useContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Platform } from 'react-native';
 
 import { firstRelated } from '@/lib/relations';
@@ -15,6 +23,10 @@ import { useSession } from '@/providers/session-provider';
 import { useActivePoll, useScreenActive } from '@/hooks/use-active-poll';
 
 interface LeagueRow {
+  league_mode: League['leagueMode'];
+  official_january?: boolean;
+  january_rule_version?: string;
+  member_count?: number;
   id: string;
   competition_id: string | null;
   pool_id: string | null;
@@ -23,7 +35,7 @@ interface LeagueRow {
   name: string;
   format: League['format'];
   status: League['status'];
-  max_members: number;
+  max_members: number | null;
   invite_code: string;
   state_version: number;
   draft_scheduled_for: string | null;
@@ -59,7 +71,7 @@ interface StandingRow {
   standing_points: number;
 }
 
-interface LeagueData {
+export interface LeagueData {
   league: League | null;
   teams: readonly FantasyTeam[];
   standings: readonly StandingsRow[];
@@ -73,6 +85,7 @@ interface LeagueData {
   error: string | null;
   reload: () => Promise<void>;
 }
+export const LeagueDataContext = createContext<LeagueData | null>(null);
 
 export interface LeagueRosterEntry {
   id: string;
@@ -125,6 +138,7 @@ interface RosterRow {
 }
 
 interface MatchupRow {
+  stage?: MatchupResult['stage'];
   starts_at: string;
   ends_at: string;
   id: string;
@@ -148,7 +162,13 @@ interface MessageRow {
     | null;
 }
 
-export function useLeague(leagueId: string | undefined, rosterTeamId?: string): LeagueData {
+export function useLeague(
+  leagueId: string | undefined,
+  rosterTeamId?: string,
+  section = 'all',
+): LeagueData {
+  const inherited = useContext(LeagueDataContext);
+  const shared = inherited?.league?.id === leagueId ? inherited : null;
   const { user, readScope } = useSession();
   const active = useScreenActive();
   const [data, setData] = useState<Omit<LeagueData, 'reload'>>({
@@ -167,8 +187,8 @@ export function useLeague(leagueId: string | undefined, rosterTeamId?: string): 
 
   const pending = useRef<Promise<void> | null>(null);
   const identity = useMemo(
-    () => ({ readScope, leagueId, rosterTeamId }),
-    [readScope, leagueId, rosterTeamId],
+    () => ({ readScope, leagueId, rosterTeamId, section }),
+    [readScope, leagueId, rosterTeamId, section],
   );
   const latestIdentity = useRef(identity);
   latestIdentity.current = identity;
@@ -192,51 +212,54 @@ export function useLeague(leagueId: string | undefined, rosterTeamId?: string): 
     }));
   }, [identity, user?.id]);
   const load = useCallback(async () => {
+    if (shared) return;
     const requestIdentity = identity;
     if (!supabase || !leagueId || !user) {
       setData((current) => ({ ...current, loading: false }));
       return;
     }
     const client = supabase;
+    const metadata = Promise.resolve(client.rpc('get_league_workspace', { p_league_id: leagueId }));
     const [leagueResult, teamResult, standingsResult, draftResult, matchupResult, messageResult] =
       await Promise.all([
-        client
-          .from('leagues')
-          .select(
-            'id, competition_id, pool_id, commissioner_id, ruleset_id, name, format, status, max_members, invite_code, state_version, draft_scheduled_for, draft_schedule_version, draft_pick_seconds, draft_mode, draft_setup_state, draft_block_reason, first_scoring_period_id, roster_format',
-          )
-          .eq('id', leagueId)
-          .single(),
-        client
-          .from('fantasy_teams')
-          .select(
-            'id, league_id, owner_id, name, draft_position, owner:profiles!fantasy_teams_owner_id_fkey(display_name,is_varsity)',
-          )
-          .eq('league_id', leagueId)
-          .order('draft_position'),
-        client.rpc('get_league_standings', { p_league_id: leagueId }),
-        // - Exclude archived drafts so a reset still resolves to one current draft
-        client
-          .from('drafts')
-          .select('id, status')
-          .eq('league_id', leagueId)
-          .is('voided_at', null)
-          .maybeSingle(),
-        client
-          .from('matchups')
-          .select(
-            'id, league_id, period, home_team_id, away_team_id, home_points, away_points, status, starts_at, ends_at',
-          )
-          .eq('league_id', leagueId)
-          .order('period', { ascending: false }),
-        client
-          .from('chat_messages')
-          .select(
-            'id, author_id, body, created_at, author:profiles!chat_messages_author_id_fkey(display_name,is_varsity)',
-          )
-          .eq('league_id', leagueId)
-          .order('created_at')
-          .limit(100),
+        metadata.then((result) => ({
+          data: (result.data as { league: LeagueRow } | null)?.league ?? null,
+          error: result.error,
+        })),
+        metadata.then((result) => ({
+          data: (result.data as { teams: TeamRow[] } | null)?.teams ?? [],
+          error: result.error,
+        })),
+        ['all', 'standings'].includes(section)
+          ? metadata.then(async (result) =>
+              (result.data as { league?: LeagueRow } | null)?.league?.league_mode === 'classic'
+                ? client.rpc('get_league_standings', { p_league_id: leagueId })
+                : { data: [], error: null },
+            )
+          : Promise.resolve({ data: [], error: null }),
+        metadata.then((result) => ({
+          data: (result.data as { draft: DraftRow | null } | null)?.draft ?? null,
+          error: result.error,
+        })),
+        ['all', 'matchup', 'standings', 'league', 'summary'].includes(section)
+          ? client
+              .from('matchups')
+              .select(
+                'id, league_id, period, home_team_id, away_team_id, home_points, away_points, status, starts_at, ends_at, stage',
+              )
+              .eq('league_id', leagueId)
+              .order('period', { ascending: false })
+          : Promise.resolve({ data: [], error: null }),
+        ['all', 'chat'].includes(section)
+          ? client
+              .from('chat_messages')
+              .select(
+                'id, author_id, body, created_at, author:profiles!chat_messages_author_id_fkey(display_name,is_varsity)',
+              )
+              .eq('league_id', leagueId)
+              .order('created_at', { ascending: false })
+              .limit(100)
+          : Promise.resolve({ data: [], error: null }),
       ]);
     if (requestIdentity !== latestIdentity.current) return;
     const error =
@@ -257,6 +280,10 @@ export function useLeague(leagueId: string | undefined, rosterTeamId?: string): 
     const row: LeagueRow = leagueResult.data;
     const league: League = {
       id: row.id,
+      leagueMode: row.league_mode ?? 'classic',
+      officialJanuary: row.official_january ?? false,
+      ...(row.january_rule_version ? { januaryRuleVersion: row.january_rule_version } : {}),
+      ...(row.member_count != null ? { memberCount: row.member_count } : {}),
       competitionId: row.competition_id,
       ...(row.pool_id ? { playerPoolId: row.pool_id } : {}),
       commissionerId: row.commissioner_id ?? '',
@@ -289,13 +316,21 @@ export function useLeague(leagueId: string | undefined, rosterTeamId?: string): 
     const myTeamId = teamRows.find((team) => team.owner_id === user.id)?.id ?? null;
     const viewedTeamId =
       rosterTeamId && teamRows.some((team) => team.id === rosterTeamId) ? rosterTeamId : myTeamId;
-    const rosterResult = viewedTeamId
-      ? await client
-          .from('roster_entries')
-          .select(LEAGUE_ROSTER_SELECT)
-          .eq('fantasy_team_id', viewedTeamId)
-          .is('released_at', null)
-      : { data: [] as RosterRow[], error: null };
+    const rosterResult =
+      viewedTeamId &&
+      ['all', 'roster'].includes(section) &&
+      league.leagueMode === 'classic' &&
+      (section === 'all' ||
+        !league.playerPoolId ||
+        viewedTeamId !== myTeamId ||
+        !isDraftRow(draftResult.data) ||
+        draftResult.data.status !== 'complete')
+        ? await client
+            .from('roster_entries')
+            .select(LEAGUE_ROSTER_SELECT)
+            .eq('fantasy_team_id', viewedTeamId)
+            .is('released_at', null)
+        : { data: [] as RosterRow[], error: null };
     if (requestIdentity !== latestIdentity.current) return;
     if (rosterResult.error) {
       setData((current) => ({ ...current, loading: false, error: rosterResult.error.message }));
@@ -340,6 +375,7 @@ export function useLeague(leagueId: string | undefined, rosterTeamId?: string): 
       }),
       matchups: (matchupResult.data as MatchupRow[]).map((matchup) => ({
         id: matchup.id,
+        ...(matchup.stage ? { stage: matchup.stage } : {}),
         ...(matchup.starts_at ? { startsAt: matchup.starts_at, endsAt: matchup.ends_at } : {}),
         leagueId: matchup.league_id,
         period: matchup.period,
@@ -349,7 +385,7 @@ export function useLeague(leagueId: string | undefined, rosterTeamId?: string): 
         awayPoints: matchup.away_points,
         status: matchup.status,
       })),
-      messages: (messageResult.data as unknown as MessageRow[]).map((message) => {
+      messages: [...(messageResult.data as unknown as MessageRow[])].reverse().map((message) => {
         const author = message.author ? firstRelated(message.author) : undefined;
         return {
           id: message.id,
@@ -363,7 +399,7 @@ export function useLeague(leagueId: string | undefined, rosterTeamId?: string): 
       loading: false,
       error: null,
     });
-  }, [identity, leagueId, user, rosterTeamId]);
+  }, [identity, leagueId, user, rosterTeamId, section, shared]);
 
   const reload = useCallback(() => {
     if (pending.current) return pending.current;
@@ -377,9 +413,13 @@ export function useLeague(leagueId: string | undefined, rosterTeamId?: string): 
     });
     return request;
   }, [identity, load]);
-  useActivePoll(reload, active && Boolean(user?.id && leagueId) && Platform.OS === 'web', 5000);
+  useActivePoll(
+    reload,
+    !shared && active && Boolean(user?.id && leagueId) && Platform.OS === 'web',
+    data.league?.officialJanuary ? 30000 : 5000,
+  );
   useEffect(() => {
-    if (!active || !supabase || !leagueId || !user?.id || Platform.OS === 'web') return;
+    if (shared || !active || !supabase || !leagueId || !user?.id || Platform.OS === 'web') return;
     void reload();
     const client = supabase;
     const channel = client
@@ -413,26 +453,28 @@ export function useLeague(leagueId: string | undefined, rosterTeamId?: string): 
     return () => {
       void client.removeChannel(channel);
     };
-  }, [active, leagueId, reload, user?.id]);
+  }, [active, leagueId, reload, user?.id, shared]);
 
-  return {
-    ...(stateIdentity.current === identity
-      ? data
-      : {
-          league: null,
-          teams: [],
-          standings: [],
-          draftId: null,
-          draftStatus: null,
-          myTeamId: null,
-          roster: [],
-          matchups: [],
-          messages: [],
-          loading: Boolean(user?.id),
-          error: null,
-        }),
-    reload,
-  };
+  return (
+    shared ?? {
+      ...(stateIdentity.current === identity
+        ? data
+        : {
+            league: null,
+            teams: [],
+            standings: [],
+            draftId: null,
+            draftStatus: null,
+            myTeamId: null,
+            roster: [],
+            matchups: [],
+            messages: [],
+            loading: Boolean(user?.id),
+            error: null,
+          }),
+      reload,
+    }
+  );
 }
 
 function isDraftRow(value: unknown): value is DraftRow {

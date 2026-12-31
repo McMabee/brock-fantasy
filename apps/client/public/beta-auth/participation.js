@@ -1,13 +1,22 @@
 const form = document.querySelector('form');
-const roles = [...document.querySelectorAll('input[name="varsityRole"]')];
+const toggle = document.querySelector('#varsity-toggle');
+const role = document.querySelector('select[name="varsityRole"]');
 const programs = [...document.querySelectorAll('input[name="varsityPrograms"]')];
-function updateParticipation() {
-  const role = roles.find((input) => input.checked)?.value;
-  const varsity = Boolean(role && role !== 'none');
-  for (const input of programs) input.disabled = !varsity;
-  const selected = programs.some((input) => input.checked);
-  programs[0]?.setCustomValidity(
-    varsity && !selected ? 'Select at least one Brock varsity program' : '',
+function updateParticipation(event) {
+  if (!toggle || !role || !programs.length) return;
+  if (event?.target === toggle) role.value = toggle.checked ? 'athlete' : 'none';
+  const varsity = role.value !== 'none';
+  toggle.checked = varsity;
+  role.closest('label').hidden = !varsity;
+  programs[0].closest('fieldset').hidden = !varsity;
+  for (const program of programs) {
+    program.disabled = !varsity;
+    if (!varsity) program.checked = false;
+  }
+  programs[0].setCustomValidity(
+    varsity && !programs.some((program) => program.checked)
+      ? 'Select at least one Brock varsity program'
+      : '',
   );
 }
 form?.addEventListener('change', updateParticipation);

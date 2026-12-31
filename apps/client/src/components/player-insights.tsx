@@ -129,6 +129,7 @@ export function PlayerInsightsPanel({
                   <DraftPlayerPhoto player={player} size={96} eager />
                   <Text
                     accessibilityRole="header"
+                    aria-level={2}
                     style={[ui.body, { fontSize: 24, fontWeight: '700' }]}
                   >
                     {player.displayName}

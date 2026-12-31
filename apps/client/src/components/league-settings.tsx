@@ -67,20 +67,25 @@ export function LeagueSettings({ data }: { data: ReturnType<typeof useLeague> })
         ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <ActionButton
-            label="Manage lineup"
-            href={`/${data.league.playerPoolId ? 'lineup-multisport' : 'lineup'}/${data.league.id}`}
+            label="Roster"
+            href={`/league/${data.league.id}?tab=roster`}
             variant="secondary"
           />
           <ActionButton
-            label="Free agents, waivers & trades"
-            href={`/transactions/${data.league.id}`}
+            label={
+              data.league.leagueMode && data.league.leagueMode !== 'classic'
+                ? 'Weekly selections'
+                : 'Players and transactions'
+            }
+            href={`/league/${data.league.id}?tab=players`}
             variant="secondary"
           />
           <ActionButton label="Account settings" href="/account" variant="ghost" />
           <RulesLink label="League rules & how to play" />
         </View>
       </Card>
-      {data.league.commissionerId !== user?.id ? (
+      {data.league.commissionerId !== user?.id &&
+      (!data.league.leagueMode || data.league.leagueMode === 'classic') ? (
         <>
           <SectionTitle title="Draft" />
           <Card style={{ gap: 14 }}>

@@ -9,7 +9,7 @@ import AxeBuilder from '@axe-core/playwright';
 const sites = [
   { id: 'app', root: path.resolve('apps/client/public') },
   { id: 'association', root: path.resolve('../brock-fantasy-association/public') },
-];
+].filter((site) => !process.argv.includes('--app-only') || site.id === 'app');
 const output = path.resolve('dev/tmp/ui-policy-refresh');
 await mkdir(output, { recursive: true });
 const mime = {

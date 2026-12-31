@@ -1,0 +1,232 @@
+{
+  "verifiedAtUtc": "2026-12-30T02:16:43.384Z",
+  "branch": "beta",
+  "verifiedUiCommit": "50b2f34f0a2310965ef36ef5fe6b7e79b9b40300",
+  "deployment": {
+    "id": "dpl_HTyQCTGH2SwErGeiy5fPHH12QYay",
+    "url": "https://brock-fantasy-joev9hatc-ty-mabees-projects.vercel.app",
+    "origin": "https://beta.brockfantasy.ca",
+    "state": "READY",
+    "environment": "preview",
+    "betaAliasAssigned": true
+  },
+  "migration": {
+    "file": "20261230014735_align_january_varsity_calendar.sql",
+    "sha256": "5e7750f88540c36e1ecca342431b42ee47ca1e52e871bb8cc656f47ddfae215d",
+    "applied": true,
+    "errorLevelFunctionLint": 0,
+    "calendar": [
+      {
+        "league_mode": "brock_budget",
+        "periods": [
+          {
+            "endsAtExclusive": "2027-01-15T05:00:00+00:00",
+            "fantasyWeek": 1,
+            "startsAt": "2027-01-08T05:00:00+00:00",
+            "varsityWeek": 5
+          },
+          {
+            "endsAtExclusive": "2027-01-23T05:00:00+00:00",
+            "fantasyWeek": 2,
+            "startsAt": "2027-01-15T05:00:00+00:00",
+            "varsityWeek": 6
+          },
+          {
+            "endsAtExclusive": "2027-01-29T05:00:00+00:00",
+            "fantasyWeek": 3,
+            "startsAt": "2027-01-23T05:00:00+00:00",
+            "varsityWeek": 7
+          },
+          {
+            "endsAtExclusive": "2027-02-06T05:00:00+00:00",
+            "fantasyWeek": 4,
+            "startsAt": "2027-01-29T05:00:00+00:00",
+            "varsityWeek": 8
+          },
+          {
+            "endsAtExclusive": "2027-02-13T05:00:00+00:00",
+            "fantasyWeek": 5,
+            "startsAt": "2027-02-06T05:00:00+00:00",
+            "varsityWeek": 9
+          },
+          {
+            "endsAtExclusive": "2027-02-21T05:00:00+00:00",
+            "fantasyWeek": 6,
+            "startsAt": "2027-02-13T05:00:00+00:00",
+            "varsityWeek": 10
+          }
+        ]
+      },
+      {
+        "league_mode": "brock_select",
+        "periods": [
+          {
+            "endsAtExclusive": "2027-01-15T05:00:00+00:00",
+            "fantasyWeek": 1,
+            "startsAt": "2027-01-08T05:00:00+00:00",
+            "varsityWeek": 5
+          },
+          {
+            "endsAtExclusive": "2027-01-23T05:00:00+00:00",
+            "fantasyWeek": 2,
+            "startsAt": "2027-01-15T05:00:00+00:00",
+            "varsityWeek": 6
+          },
+          {
+            "endsAtExclusive": "2027-01-29T05:00:00+00:00",
+            "fantasyWeek": 3,
+            "startsAt": "2027-01-23T05:00:00+00:00",
+            "varsityWeek": 7
+          },
+          {
+            "endsAtExclusive": "2027-02-06T05:00:00+00:00",
+            "fantasyWeek": 4,
+            "startsAt": "2027-01-29T05:00:00+00:00",
+            "varsityWeek": 8
+          },
+          {
+            "endsAtExclusive": "2027-02-13T05:00:00+00:00",
+            "fantasyWeek": 5,
+            "startsAt": "2027-02-06T05:00:00+00:00",
+            "varsityWeek": 9
+          },
+          {
+            "endsAtExclusive": "2027-02-21T05:00:00+00:00",
+            "fantasyWeek": 6,
+            "startsAt": "2027-02-13T05:00:00+00:00",
+            "varsityWeek": 10
+          }
+        ]
+      }
+    ]
+  },
+  "preservation": {
+    "before": {
+      "league_ids_hash": "2b5e24b58117e28dd7e17242dd358fe9",
+      "leagues": 20,
+      "rosters": 3,
+      "selections": 26,
+      "selections_hash": "339c1b9ddb03ef1347eb3b98364984de",
+      "team_ids_hash": "7670e6e1d2b73bd2041f84eda2b09c30",
+      "teams": 44,
+      "user_ids_hash": "b7f11f204541b05a020762b9025a52d7",
+      "users": 81
+    },
+    "after": {
+      "league_ids_hash": "2b5e24b58117e28dd7e17242dd358fe9",
+      "leagues": 20,
+      "rosters": 3,
+      "selections": 26,
+      "selections_hash": "339c1b9ddb03ef1347eb3b98364984de",
+      "team_ids_hash": "7670e6e1d2b73bd2041f84eda2b09c30",
+      "teams": 44,
+      "user_ids_hash": "b7f11f204541b05a020762b9025a52d7",
+      "users": 81
+    },
+    "afterHostedCleanup": {
+      "disposable_accounts": 0,
+      "leagues": 20,
+      "rosters": 3,
+      "selections": 26,
+      "selections_hash": "339c1b9ddb03ef1347eb3b98364984de",
+      "teams": 44,
+      "users": 81
+    }
+  },
+  "backup": {
+    "privateDirectory": "C:/Users/tbone/.codex/backups/brock-fantasy/2026-12-29-calendar-correction/",
+    "schema": {
+      "file": "pre-apply-schema.sql",
+      "bytes": 1039075,
+      "sha256": "b5ff93e66487b6777d53600ff790f7b8bff72637f7cd89a62828ce15cde65f37"
+    },
+    "data": {
+      "file": "pre-apply-data.sql",
+      "bytes": 5817429,
+      "sha256": "ab88a901d214abf883e6579e127a3d6c4408996ca5cc7140cf064e3f56924f5e"
+    },
+    "accountDataVerified": true,
+    "hostedRestoreExercised": false
+  },
+  "local": {
+    "database": {
+      "files": 38,
+      "assertions": 1421,
+      "passed": true
+    },
+    "calendarMigrationRehearsal": {
+      "assertions": 8,
+      "passed": true
+    },
+    "domainTests": 65,
+    "concurrentHttpJoins": 50,
+    "concurrentHttpSaves": 50,
+    "browsers": [
+      {
+        "engine": "chromium",
+        "cases": 8,
+        "runtimeErrors": 0,
+        "accessibilityViolations": 0
+      },
+      {
+        "engine": "firefox",
+        "cases": 8,
+        "runtimeErrors": 0,
+        "accessibilityViolations": 0
+      },
+      {
+        "engine": "webkit",
+        "cases": 8,
+        "runtimeErrors": 0,
+        "accessibilityViolations": 0
+      }
+    ],
+    "delayedReadConfirmation": true,
+    "dirtyStateClearsConfirmation": true,
+    "confirmationSurvivesReload": true,
+    "exports": ["web", "android", "ios"],
+    "bundle": {
+      "gzipKiB": 678,
+      "chunks": 53
+    },
+    "types": true,
+    "lint": true,
+    "format": true,
+    "cleanupGraph": true,
+    "webEnvironmentBoundary": true
+  },
+  "hosted": {
+    "origin": "https://beta.brockfantasy.ca",
+    "checkedAt": "2026-12-30T02:15:12.994Z",
+    "checks": [
+      "Three disposable accounts signed in through hosted Auth with real sessions and activity email disabled",
+      "Budget prices, six Toronto weeks, shared athlete ownership, idempotency, stale revision conflict and outsider denial passed",
+      "Official competition chat is unavailable; category preferences remain supported",
+      "Select was built and saved through the real browser; visible confirmation and persisted save time survived reload",
+      "Complete ten-player Select save, six Toronto weeks, lowest-projection FLEX and duplicate-athlete rejection passed",
+      "Mobile Select edits cleared the old confirmation and displayed a new confirmation after a real persisted save",
+      "Real signed-in desktop Select and mobile Budget screens rendered without runtime errors or page overflow"
+    ],
+    "runtimeErrors": [],
+    "accessibility": [
+      {
+        "page": "select-desktop",
+        "violations": []
+      },
+      {
+        "page": "budget-mobile",
+        "violations": []
+      }
+    ],
+    "cleanup": true,
+    "catalog": {
+      "publishedAthletes": 119,
+      "missingPrices": 0,
+      "missingWeeklyProjection": 1
+    },
+    "cleanupFailures": []
+  },
+  "screenshot": "calendar-select-saved-desktop.png",
+  "realEmailsSent": false,
+  "productionPromoted": false
+}

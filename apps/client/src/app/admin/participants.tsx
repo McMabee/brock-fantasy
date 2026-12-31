@@ -399,7 +399,7 @@ export default function ParticipantsScreen() {
                         {selected.display_name}
                       </h2>
                     ) : (
-                      <Text accessibilityRole="header" style={ui.title}>
+                      <Text accessibilityRole="header" aria-level={2} style={ui.title}>
                         {selected.display_name}
                       </Text>
                     )}

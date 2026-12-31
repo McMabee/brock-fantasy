@@ -1,0 +1,269 @@
+{
+  "reviewedAt": "2026-12-20",
+  "applicationCommit": "10d47f9",
+  "branch": "feat/january-broadcast",
+  "hosted": false,
+  "database": {
+    "assertions": 1362,
+    "files": 35,
+    "errors": 0
+  },
+  "domain": {
+    "tests": 62,
+    "lineCoverage": 95.48
+  },
+  "helpers": {
+    "tests": 128
+  },
+  "browsers": [
+    {
+      "browser": "chromium",
+      "themeViewportCombinations": 8,
+      "runtimeErrors": [],
+      "accessibilityScans": 8,
+      "violations": 0
+    },
+    {
+      "browser": "firefox",
+      "themeViewportCombinations": 8,
+      "runtimeErrors": [],
+      "accessibilityScans": 8,
+      "violations": 0
+    },
+    {
+      "browser": "webkit",
+      "themeViewportCombinations": 8,
+      "runtimeErrors": [],
+      "accessibilityScans": 8,
+      "violations": 0
+    }
+  ],
+  "athleteAvailability": {
+    "themeViewportCombinations": 10,
+    "accessibilityScans": 20,
+    "violations": 0
+  },
+  "bundle": {
+    "budget": {
+      "entry": 317440,
+      "common": 256000,
+      "route": 24576,
+      "total": 768000
+    },
+    "total": 683825,
+    "files": [
+      {
+        "file": "accessibility-a8cf51db22faf243c8a1483e9132c302.js",
+        "gzipBytes": 927
+      },
+      {
+        "file": "account-c4ea2025543a73da3504e6a89d50b4f7.js",
+        "gzipBytes": 2407
+      },
+      {
+        "file": "account-deletion-925ccc2bd3a9cbf268ce3d702670a3d3.js",
+        "gzipBytes": 1081
+      },
+      {
+        "file": "accounts-94d877b62e3d6e110ffdd10030ee26d9.js",
+        "gzipBytes": 2052
+      },
+      {
+        "file": "admin-5c074cb65ea811e246492c25ba220c3c.js",
+        "gzipBytes": 2753
+      },
+      {
+        "file": "alerts-c68e1040474c08df08a565d53b31781e.js",
+        "gzipBytes": 214
+      },
+      {
+        "file": "athletes-aede172ebb9ee6b00643994c18870f81.js",
+        "gzipBytes": 2940
+      },
+      {
+        "file": "audit-79de790c0e1ec4e7499a80ba9a05dc27.js",
+        "gzipBytes": 214
+      },
+      {
+        "file": "auth-9a8f5febe4bd599b78af1365a4ea538f.js",
+        "gzipBytes": 371
+      },
+      {
+        "file": "cookies-0180742d7640497ea851bbef21b60b96.js",
+        "gzipBytes": 2093
+      },
+      {
+        "file": "dashboard-fb9d711b25cda21b90cfe7bcf2b8ea87.js",
+        "gzipBytes": 3839
+      },
+      {
+        "file": "email-preferences-3a93ee914ad67d3ca3d881e600943cf2.js",
+        "gzipBytes": 1616
+      },
+      {
+        "file": "entry-689b53a486557c0c70484b75b0e6be1f.js",
+        "gzipBytes": 290158
+      },
+      {
+        "file": "feedback-d9759926929851b8541eaddf8a143934.js",
+        "gzipBytes": 2577
+      },
+      {
+        "file": "forgot-password-3379dde67b4de9bb08012085d3fe63f3.js",
+        "gzipBytes": 1271
+      },
+      {
+        "file": "games-908082b7022595572ef61a86a27aea4f.js",
+        "gzipBytes": 6112
+      },
+      {
+        "file": "history-37dec5c350b816aeb867b9fc23062c85.js",
+        "gzipBytes": 1677
+      },
+      {
+        "file": "import-d4bab5f9a2d7b379a35571c72606e969.js",
+        "gzipBytes": 1381
+      },
+      {
+        "file": "index-3ee2f4c3348bfa0cb8b35c3df70eb4a5.js",
+        "gzipBytes": 1610
+      },
+      {
+        "file": "index-adfe354747e9efb7dfa3b30ac0d5a0dd.js",
+        "gzipBytes": 14732
+      },
+      {
+        "file": "index-c6c1ebe98d511b26b0b51fdc953e1185.js",
+        "gzipBytes": 1933
+      },
+      {
+        "file": "index-f0c7d3c7666e309e139df62babd4346b.js",
+        "gzipBytes": 4214
+      },
+      {
+        "file": "join-49d189dee1247e507b0393e583474b18.js",
+        "gzipBytes": 1855
+      },
+      {
+        "file": "message-reports-71e83873dab20f8101c7dbb23b77f8d0.js",
+        "gzipBytes": 1134
+      },
+      {
+        "file": "mfa-2642f2bb9d5d47c52dd911249d2613e2.js",
+        "gzipBytes": 2484
+      },
+      {
+        "file": "new-a08fae4b99a93ade5f692bc2fad66a04.js",
+        "gzipBytes": 3509
+      },
+      {
+        "file": "notifications-1e2e94c59c9a33c6c9e22c918ad9a01d.js",
+        "gzipBytes": 1576
+      },
+      {
+        "file": "participants-f8861f96993dc16ee359ad4288c6ed7f.js",
+        "gzipBytes": 8529
+      },
+      {
+        "file": "privacy-d3e3f2ede30fd17c4c60acea2d1c933d.js",
+        "gzipBytes": 1478
+      },
+      {
+        "file": "rankings-4007c368296a33ff8396c24bce1785b5.js",
+        "gzipBytes": 1691
+      },
+      {
+        "file": "reset-password-a5c47567670dd10c941e1e84ebbc2e1d.js",
+        "gzipBytes": 1485
+      },
+      {
+        "file": "rules-b64019a31a404bffe912c31adbdbc36a.js",
+        "gzipBytes": 7952
+      },
+      {
+        "file": "schedules-a0153f66820a4242d00ad1763dfeffe4.js",
+        "gzipBytes": 3254
+      },
+      {
+        "file": "signup-9e378dedf915a89588e03add7ded1c4f.js",
+        "gzipBytes": 258
+      },
+      {
+        "file": "syncs-43b7adbeaef04439b9868dad81eb00e8.js",
+        "gzipBytes": 212
+      },
+      {
+        "file": "terms-0dbb9377975666bb3d5268be088ddef9.js",
+        "gzipBytes": 1406
+      },
+      {
+        "file": "[id]-0b219a2c490fbef99e5f893e6487a143.js",
+        "gzipBytes": 4219
+      },
+      {
+        "file": "[id]-52221ee4949c94592919217638a1de66.js",
+        "gzipBytes": 10068
+      },
+      {
+        "file": "[id]-59b032e93aa70612cbc4db6e267e215e.js",
+        "gzipBytes": 9116
+      },
+      {
+        "file": "[id]-60b559a4a7bf78a6d3f32cd2d3a56bb3.js",
+        "gzipBytes": 5526
+      },
+      {
+        "file": "[id]-7b5c609175d4a76350b14b9602d07ba5.js",
+        "gzipBytes": 2205
+      },
+      {
+        "file": "[id]-ee0ebae89685abb945e1a8de2d79cc12.js",
+        "gzipBytes": 1117
+      },
+      {
+        "file": "[leagueId]-306cfcc1854264d4e00baa08af0feda1.js",
+        "gzipBytes": 6041
+      },
+      {
+        "file": "[leagueId]-9bccb4cfec8e97e02375db1b3328782a.js",
+        "gzipBytes": 281
+      },
+      {
+        "file": "[leagueId]-c5fb26f48b70081b0c8f9db510944a00.js",
+        "gzipBytes": 5992
+      },
+      {
+        "file": "[leagueId]-ccdaccf54576f6f9df1de61182de89d0.js",
+        "gzipBytes": 3112
+      },
+      {
+        "file": "[leagueId]-d72390b0724cdc11c7e34875759c9b19.js",
+        "gzipBytes": 2349
+      },
+      {
+        "file": "[leagueId]-ee3960639158683c8f42a92e6e6d44c2.js",
+        "gzipBytes": 2997
+      },
+      {
+        "file": "[leagueId]-f74cb8aae27c23fae70dafdb0ededb1c.js",
+        "gzipBytes": 340
+      },
+      {
+        "file": "[teamId]-8a0c90ec9762d17aed90ac7ecdc06aed.js",
+        "gzipBytes": 1051
+      },
+      {
+        "file": "_layout-562949acc3e40cff94aa28df398394a0.js",
+        "gzipBytes": 9805
+      },
+      {
+        "file": "__common-456759e77e0878d2d6b7f1dd8cbd119c.js",
+        "gzipBytes": 232686
+      },
+      {
+        "file": "__expo-metro-runtime-e61693ae33497368646febbbae1b21fe.js",
+        "gzipBytes": 3925
+      }
+    ]
+  }
+}

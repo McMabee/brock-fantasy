@@ -1,0 +1,23 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["api/**/*.js", "proxy.ts", "scripts/**/*.mjs", "config/**/*.cjs"],
+      "project": ["api/**/*.js", "scripts/**/*.mjs", "config/**/*.{cjs,cts}"]
+    },
+    "apps/client": {
+      "entry": ["src/app/**/*.{ts,tsx}", "src/**/*.web.{ts,tsx}", "public/**/*.js"],
+      "project": ["src/**/*.{ts,tsx}", "public/**/*.js"]
+    },
+    "packages/domain": {
+      "entry": ["src/**/*.test.ts"],
+      "project": ["src/**/*.ts"]
+    }
+  },
+  "ignore": ["supabase/functions/**"],
+  "ignoreExportsUsedInFile": true,
+  "ignoreFiles": ["config/public-deployment.d.cts"],
+  "ignoreIssues": {
+    "apps/client/src/app/api/data/supabase+api.ts": ["duplicates"]
+  }
+}

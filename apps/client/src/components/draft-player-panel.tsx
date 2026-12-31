@@ -15,7 +15,7 @@ import { usePlayerInsights } from '@/hooks/use-player-insights';
 import { NextGame, PendingConfirmation, projectedPoints } from './player-insights';
 import { DraftPlayerPhoto } from './player-photo';
 
-export { DraftPlayerPhoto, playerHeadshot } from './player-photo';
+export { DraftPlayerPhoto } from './player-photo';
 export function DraftPlayerPanel({
   player,
   onClose,
@@ -78,7 +78,7 @@ export function DraftPlayerPanel({
               <ScrollView contentContainerStyle={{ gap: 14 }}>
                 <ActionButton label="Close player details" onPress={onClose} variant="secondary" />
                 <DraftPlayerPhoto player={player} size={140} eager />
-                <Text accessibilityRole="header" style={styles.name}>
+                <Text accessibilityRole="header" aria-level={2} style={styles.name}>
                   {player.displayName}
                 </Text>
                 <AthleteStatus athleteId={player.id} />

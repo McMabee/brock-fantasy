@@ -1,0 +1,13 @@
+begin;
+select plan(9);
+select is(beta_private.january_eligibility_price('{"eligibility":"1st"}'),100,'First-year biography yields 100 coins');
+select is(beta_private.january_eligibility_price('{"eligibility":"2nd"}'),200,'Second-year biography yields 200 coins');
+select is(beta_private.january_eligibility_price('{"eligibility":"3rd"}'),300,'Third-year biography yields 300 coins');
+select is(beta_private.january_eligibility_price('{"eligibility":{"value":" 5TH "}}'),500,'Structured ordinal and surrounding whitespace are normalized');
+select is(beta_private.january_eligibility_price('{"eligibility":{"value":2}}'),200,'Existing numeric eligibility remains compatible');
+select is(beta_private.january_eligibility_price('{"eligibility":"11th"}'),1100,'Ordinal suffix handles teen exceptions');
+select is(beta_private.january_eligibility_price('{"eligibility":"2rd"}'),null::integer,'Malformed ordinals never become prices');
+select is(beta_private.january_eligibility_price('{"eligibility":"unknown"}'),null::integer,'Missing official year remains unpriced');
+select is(beta_private.january_eligibility_price('{}'),null::integer,'Absent biographies remain unpriced');
+select * from finish();
+rollback;

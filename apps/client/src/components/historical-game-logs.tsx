@@ -53,7 +53,7 @@ export function HistoricalGameLogs({ athleteId }: { athleteId: string }) {
     return <LoadingState label="Loading historical game logs" rows={1} />;
   return (
     <Card style={{ gap: 14, marginTop: 20 }}>
-      <Text accessibilityRole="header" style={ui.title}>
+      <Text accessibilityRole="header" aria-level={2} style={ui.title}>
         2025–26 Brock game logs
       </Text>
       <Text style={ui.body}>

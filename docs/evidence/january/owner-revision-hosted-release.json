@@ -1,0 +1,126 @@
+{
+  "verifiedAtUtc": "2026-12-29T16:35:49.897Z",
+  "branch": "beta",
+  "verifiedUiCommit": "782e7e5db9247e79b4503e046cfa6fe39240e0ef",
+  "deployment": {
+    "projectId": "prj_nNxNb94VhM7u0Cxhtvlr3URdE0bP",
+    "id": "dpl_81sfanvQfX8K6oqNkkRTe1N1vgAi",
+    "url": "https://brock-fantasy-mzndp3uu7-ty-mabees-projects.vercel.app",
+    "origin": "https://beta.brockfantasy.ca",
+    "environment": "preview",
+    "state": "READY",
+    "betaAliasAssigned": true
+  },
+  "backend": {
+    "projectRef": "fdovowiihxowzatewxgv",
+    "migration": "20261229010000_public_january_competitions.sql",
+    "migrationSha256": "9e3667d04c44446f964dd7f7bfd6d6785994b2971f9114c5981c97f74c5e0c63",
+    "applied": true,
+    "errorLevelFunctionLint": 0,
+    "before": {
+      "leagues": 19,
+      "teams": 41,
+      "users": 81
+    },
+    "afterCleanup": {
+      "leagues": 21,
+      "preservedLeagues": 19,
+      "officialCompetitions": 2,
+      "teams": 41,
+      "users": 81,
+      "releaseFixtures": 0
+    },
+    "competitions": [
+      {
+        "mode": "brock_budget",
+        "ruleVersion": "brock-january-2027.2",
+        "maxMembers": null,
+        "periods": 6,
+        "startsAt": "2027-01-08T05:00:00Z",
+        "endsAtExclusive": "2027-02-21T05:00:00Z"
+      },
+      {
+        "mode": "brock_select",
+        "ruleVersion": "brock-january-2027.2",
+        "maxMembers": null,
+        "periods": 6,
+        "startsAt": "2027-01-08T05:00:00Z",
+        "endsAtExclusive": "2027-02-21T05:00:00Z"
+      }
+    ]
+  },
+  "backup": {
+    "directory": "C:/Users/tbone/.codex/backups/brock-fantasy/2026-12-29/",
+    "privateFilesOutsideGit": true,
+    "schemas": ["public", "beta_private", "rpc_private", "registration_private", "auth"],
+    "schema": {
+      "file": "pre-owner-revisions-schema.sql",
+      "bytes": 1022642,
+      "sha256": "4c5c2ae9f4c8c62f27e518e4e85824840a8c30c57f673cda332f953c02a21dce"
+    },
+    "data": {
+      "file": "pre-owner-revisions-data.sql",
+      "bytes": 5791000,
+      "sha256": "eb2ff3538799e3d7d0e17f244f127721338f871ee32d34a23a2b1bff1211b0c3"
+    },
+    "accountSchemaAndDataVerified": true,
+    "hostedRestoreExercised": false
+  },
+  "anonymous": {
+    "routes": [
+      {
+        "path": "/auth",
+        "status": 200
+      },
+      {
+        "path": "/signup",
+        "status": 200
+      },
+      {
+        "path": "/beta-auth/participation.js",
+        "status": 200
+      }
+    ],
+    "signupProgramCheckboxes": 6
+  },
+  "hosted": {
+    "origin": "https://beta.brockfantasy.ca",
+    "checkedAt": "2026-12-29T16:34:01.511Z",
+    "checks": [
+      "Three disposable accounts signed in through hosted Auth with real sessions and activity email disabled",
+      "Budget prices, six Toronto weeks, shared athlete ownership, idempotency, stale revision conflict and outsider denial passed",
+      "Official competition chat is unavailable; category preferences remain supported",
+      "Complete ten-player Select save, six Toronto weeks, lowest-projection FLEX and duplicate-athlete rejection passed",
+      "Real signed-in desktop Select and mobile Budget screens rendered without runtime errors or page overflow"
+    ],
+    "runtimeErrors": [],
+    "accessibility": [
+      {
+        "page": "select-desktop",
+        "violations": []
+      },
+      {
+        "page": "budget-mobile",
+        "violations": []
+      }
+    ],
+    "cleanup": true,
+    "catalog": {
+      "publishedAthletes": 119,
+      "missingPrices": 0,
+      "missingWeeklyProjection": 1
+    },
+    "cleanupFailures": []
+  },
+  "screenshots": ["owner-revision-select-desktop.png", "owner-revision-budget-mobile.png"],
+  "activityEmailSent": false,
+  "productionPromoted": false,
+  "remaining": [
+    "Owner/admin MFA acceptance",
+    "Physical-device acceptance",
+    "Missing source projection",
+    "Provider-limited OUA destination reads",
+    "Default-branch cleanup activation",
+    "Production promotion and field performance"
+  ]
+}

@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
         with:
-          version: 10.13.1
+          version: 10.34.10
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -25,15 +25,25 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm lint:sql
+      - run: pnpm cleanup:check
       - run: pnpm typecheck
       - run: pnpm test:coverage
       - run: pnpm test:import
       - run: pnpm test:beta-boundary
       - run: pnpm build:web
+      - run: pnpm verify:bundle
       - run: pnpm verify:web-env-boundary
       - run: pnpm test:web-auth:local
       - run: pnpm test:admin:local
       - run: pnpm smoke:mobile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build:ui-fixture
+      - run: pnpm test:january:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: january-browser-evidence
+          path: test-results/january-browser
       - run: pnpm audit --audit-level high
       - uses: gitleaks/gitleaks-action@v2
 
@@ -44,7 +54,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
         with:
-          version: 10.13.1
+          version: 10.34.10
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -53,6 +63,8 @@ jobs:
       - run: pnpm exec supabase start
       - run: pnpm exec supabase db reset
       - run: pnpm exec supabase test db
+      - run: pnpm build:ui-fixture
+      - run: pnpm test:january:http:local
       - run: pnpm test:edge:local
       - run: pnpm exec supabase db lint --local --level warning
       - if: always()

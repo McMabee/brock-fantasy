@@ -127,7 +127,7 @@ export default function AdminLeagueDetail() {
             <LeagueFact label="Created" value={adminDate(league.created_at)} />
             <LeagueFact
               label="Team capacity"
-              value={`${teams?.length ?? 0}/${league.max_members}`}
+              value={`${teams?.length ?? 0}${league.max_members == null ? ' · Open entry' : `/${league.max_members}`}`}
             />
             <LeagueFact
               label="Format"
@@ -187,7 +187,7 @@ export default function AdminLeagueDetail() {
                 <View
                   style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}
                 >
-                  <Text accessibilityRole="header" style={ui.title}>
+                  <Text accessibilityRole="header" aria-level={2} style={ui.title}>
                     {member.display_name}
                   </Text>
                   <VarsityBadge visible={member.is_varsity} />
@@ -206,7 +206,7 @@ export default function AdminLeagueDetail() {
               </Card>
             ))}
             <Card style={{ gap: 12 }}>
-              <Text accessibilityRole="header" style={ui.title}>
+              <Text accessibilityRole="header" aria-level={2} style={ui.title}>
                 All teams
               </Text>
               <AdminTable
@@ -254,7 +254,7 @@ export default function AdminLeagueDetail() {
               if (!entries.length) return null;
               return (
                 <Card key={status} style={{ gap: 12 }}>
-                  <Text accessibilityRole="header" style={ui.title}>
+                  <Text accessibilityRole="header" aria-level={2} style={ui.title}>
                     {status === 'starter'
                       ? 'Starters'
                       : status === 'bench'
@@ -347,7 +347,7 @@ export default function AdminLeagueDetail() {
             {groupLeagueMatchups(snapshot.data.items as AdminLeagueMatchup[]).map(
               ([period, matchups]) => (
                 <Card key={period} style={{ gap: 12 }}>
-                  <Text accessibilityRole="header" style={ui.title}>
+                  <Text accessibilityRole="header" aria-level={2} style={ui.title}>
                     Period {period}
                   </Text>
                   <Text style={ui.body}>

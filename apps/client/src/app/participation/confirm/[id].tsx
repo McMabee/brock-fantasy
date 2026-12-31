@@ -154,11 +154,11 @@ export default function ParticipantConfirmationScreen() {
         }}
       >
         <View style={{ width: '100%', maxWidth: 660, gap: 20 }}>
-          <Text accessibilityRole="header" style={ui.title}>
+          <Text accessibilityRole="header" aria-level={2} style={ui.title}>
             BROCK FANTASY
           </Text>
           <Card style={{ gap: 18 }}>
-            <Text accessibilityRole="header" style={[ui.title, { fontSize: 30 }]}>
+            <Text accessibilityRole="header" aria-level={2} style={[ui.title, { fontSize: 30 }]}>
               Confirm your varsity status
             </Text>
             {access.loading || read.loading ? (

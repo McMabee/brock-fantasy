@@ -14,6 +14,7 @@ import { usePushRegistration } from '@/hooks/use-push-registration';
 import { NotificationsProvider } from '@/providers/notifications-provider';
 import { AthleteAvailabilityProvider } from '@/providers/athlete-availability-provider';
 import { WebAccessibility } from '@/components/web-accessibility';
+import { WebAnalytics } from '@/components/web-analytics';
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return (
     <View
@@ -25,12 +26,10 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
         justifyContent: 'center',
       }}
     >
-      <Text accessibilityRole="header" style={{ ...heading, fontSize: 28 }}>
+      <Text accessibilityRole="header" aria-level={1} style={{ ...heading, fontSize: 28 }}>
         This screen could not load
       </Text>
-      <Text style={{ color: colors.muted }}>
-        Your confirmed picks are saved. Try reconnecting to load the latest screen.
-      </Text>
+      <Text style={{ color: colors.muted }}>Try reconnecting to load the latest screen.</Text>
       <Pressable
         accessibilityRole="button"
         onPress={() => void retry()}
@@ -102,6 +101,7 @@ function AppRuntime() {
   return (
     <>
       <WebAccessibility />
+      <WebAnalytics />
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{

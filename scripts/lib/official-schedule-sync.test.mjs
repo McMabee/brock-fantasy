@@ -75,10 +75,12 @@ test('stable new identities and Toronto daylight saving conversions are repeatab
   assert.equal(plan.games[1].startsAt, '2026-11-20T00:00:00.000Z');
 });
 test('missing fixtures are flagged instead of inventing cancellations', () => {
-  const plan = planOfficialSchedule(page(row('November 19, 2026')), source, [
-    game('first', '2026-10-17T23:00:00Z'),
-    game('second', '2026-11-20T00:00:00Z'),
-  ]);
+  const plan = planOfficialSchedule(
+    page(row('November 19, 2026')),
+    source,
+    [game('first', '2026-10-17T23:00:00Z'), game('second', '2026-11-20T00:00:00Z')],
+    Date.parse('2026-10-01T00:00:00Z'),
+  );
   assert.equal(plan.games.length, 1);
   assert.equal(plan.games[0].id, 'second');
   assert.ok(plan.issues.some((issue) => issue.includes('first')));
