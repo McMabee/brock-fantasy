@@ -130,14 +130,16 @@ describe('January roster contracts', () => {
       validateJanuaryRoster('brock_select', entries, catalog, [catalog[0]!.program]).valid,
     ).toBe(false);
   });
-  it('compares all ten season projections for FLEX and requires gender quotas', () => {
+  it('accepts FLEX athletes above the core season projections', () => {
     expect(
       validateJanuaryRoster(
         'brock_select',
         entries,
-        catalog.map((a) => (a.id === 'g' ? { ...a, seasonProjection: 101 } : a)),
+        catalog.map((a) => (a.id >= 'g' ? { ...a, seasonProjection: 200 } : a)),
       ).valid,
-    ).toBe(false);
+    ).toBe(true);
+  });
+  it('keeps the two men and two women FLEX quota', () => {
     expect(
       validateJanuaryRoster(
         'brock_select',
@@ -158,6 +160,21 @@ describe('January roster contracts', () => {
         'g',
       ),
     ).toBeNull();
+  });
+  it('keeps the lower weekly projection captain rule when FLEX season projections are higher', () => {
+    const higherFlex = catalog.map((a) => (a.id >= 'g' ? { ...a, seasonProjection: 200 } : a));
+    expect(validateJanuaryRoster('brock_select', entries, higherFlex).valid).toBe(true);
+    expect(eligibleJanuaryCaptains(entries, higherFlex).map((a) => a.id)).toEqual([
+      'g',
+      'h',
+      'i',
+      'j',
+    ]);
+    expect(resolveJanuaryCaptain(entries, higherFlex, 'h')).toBe('h');
+    const higherCaptain = higherFlex.map((a) =>
+      a.id === 'h' ? { ...a, weeklyProjection: 200 } : a,
+    );
+    expect(eligibleJanuaryCaptains(entries, higherCaptain).map((a) => a.id)).not.toContain('h');
   });
   it('does not treat unknown weekly projections as zero', () => {
     expect(

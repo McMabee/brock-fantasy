@@ -96,9 +96,8 @@ export default function RulesScreen() {
             </Paragraph>
             <Paragraph title="Brock Select · January 8–February 20">
               Choose exactly ten unique athletes: one in each of the six core position groups, plus
-              two men’s FLEX athletes and two women’s FLEX athletes. The four FLEX athletes must
-              have the four lowest season projections on your roster. Equal projections at the
-              boundary are allowed. Season projections are fixed when the league opens.
+              two men’s FLEX athletes and two women’s FLEX athletes. Choose any eligible athletes
+              for FLEX; their season projections do not restrict your selections.
             </Paragraph>
             <Paragraph title="Select captain · Current week’s projections">
               Choose a FLEX athlete whose current weekly projection is strictly lower than at least

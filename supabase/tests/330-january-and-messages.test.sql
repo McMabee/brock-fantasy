@@ -87,8 +87,16 @@ select pg_temp.jactor('manager');set local role authenticated;
 select set_config('test.select_period',(select id::text from public.january_periods where league_id=current_setting('test.january_select')::uuid and number=1),true);
 select lives_ok($$select public.save_january_roster(current_setting('test.january_select')::uuid,current_setting('test.select_period')::uuid,pg_temp.select_entries(),pg_temp.jid('g'),0,'select-first-save')$$,'Select accepts the complete six core and four FLEX roster');
 select is((public.get_january_league(current_setting('test.january_select')::uuid)->'roster'->>'captainId'),pg_temp.jid('g')::text,'Captain compares weekly projection with the same position group');
+reset role;
+update public.january_catalog set season_projection=1000 where league_id=current_setting('test.january_select')::uuid and athlete_id=pg_temp.jid('j');
+set local role authenticated;
+select lives_ok($$select public.save_january_roster(current_setting('test.january_select')::uuid,current_setting('test.select_period')::uuid,pg_temp.select_entries(),pg_temp.jid('g'),1,'select-higher-flex-save')$$,'Select saves a FLEX athlete projected above the core athletes');
+select is((public.get_january_league(current_setting('test.january_select')::uuid)->'roster'->>'captainId'),pg_temp.jid('g')::text,'Higher FLEX season projections do not change an eligible captain in another position group');
+reset role;
+update public.january_catalog set season_projection=20 where league_id=current_setting('test.january_select')::uuid and athlete_id=pg_temp.jid('j');
+set local role authenticated;
 select throws_ok($$select public.save_january_roster(current_setting('test.january_select')::uuid,current_setting('test.select_period')::uuid,
-  pg_temp.select_entries()||jsonb_build_array(jsonb_build_object('athlete_id',pg_temp.jid('a'),'slot_code','FLEX_M1')),null,1,'select-duplicate')$$,'22023',null,'Core and FLEX cannot reuse an athlete');
+  pg_temp.select_entries()||jsonb_build_array(jsonb_build_object('athlete_id',pg_temp.jid('a'),'slot_code','FLEX_M1')),null,2,'select-duplicate')$$,'22023',null,'Core and FLEX cannot reuse an athlete');
 select set_config('test.budget_period',(select id::text from public.january_periods where league_id=current_setting('test.january_budget')::uuid and number=1),true);
 select lives_ok($$select public.save_january_roster(current_setting('test.january_budget')::uuid,current_setting('test.budget_period')::uuid,
   jsonb_build_array(jsonb_build_object('athlete_id',pg_temp.jid('a'),'slot_code','VB_HT')),null,0,'budget-first-save')$$,'Budget accepts a partial roster');

@@ -233,15 +233,35 @@ try {
     ['i', 'FLEX_W1'],
     ['j', 'FLEX_W2'],
   ];
+  await sql(`
+    update public.january_catalog set season_projection=1000 where league_id='${selectLeague}' and athlete_id='${jid('j')}';
+    insert into public.games(id,competition_id,home_team_id,away_team_id,starts_at,status,schedule_kind,schedule_confirmed)
+    select md5('january-http-captain:'||c.id)::uuid,c.id,
+      md5('january-fixture:'||c.id||'_home')::uuid,md5('january-fixture:'||c.id||'_away')::uuid,
+      (select starts_at from public.january_periods where id='${selectData.data.periodId}')+interval '2 days 12 hours',
+      'scheduled','regular',true from public.competitions c where c.name like 'January %';
+  `);
   const selectSaved = await request('manager', 'save_january_roster', {
     p_league_id: selectLeague,
     p_period_id: selectData.data.periodId,
     p_entries: definitions.map(([name, slot]) => ({ athlete_id: jid(name), slot_code: slot })),
-    p_captain_id: null,
+    p_captain_id: jid('g'),
     p_expected_revision: 0,
     p_idempotency_key: 'http-complete-select',
   });
   assert.equal(selectSaved.status, 200, JSON.stringify(selectSaved.data));
+  const flexibleRoster = await request(
+    'manager',
+    'get_january_league',
+    { p_league_id: selectLeague },
+    true,
+  );
+  assert.equal(flexibleRoster.data.roster.entries.length, 10);
+  assert.equal(
+    flexibleRoster.data.roster.captainId,
+    jid('g'),
+    'A higher-projection FLEX athlete preserves an eligible captain in another position group',
+  );
   const parallelActors = Array.from({ length: 50 }, (_, i) => `parallel-${i}`);
   await sql(
     `insert into auth.users(id,email,email_confirmed_at,created_at,updated_at,instance_id,aud,role,confirmation_token,recovery_token,email_change_token_new,email_change_token_current,email_change,phone_change,phone_change_token,reauthentication_token,raw_user_meta_data) select md5('january-fixture:'||name)::uuid,name||'@january.test',now(),now(),now(),'00000000-0000-0000-0000-000000000000','authenticated','authenticated','','','','','','','','',jsonb_build_object('display_name',name,'varsity_role','none','varsity_programs','[]'::jsonb,'beta_age_eligible',true,'beta_eligibility_year',extract(year from timezone('America/Toronto',now()))::int,'beta_eligibility_policy_version','brock-beta-eligibility-2026-10-06.1') from unnest(array[${parallelActors.map((name) => `'${name}'`).join(',')}])name;insert into auth.sessions(id,user_id,aal,created_at,updated_at) select id,id,'aal1',now(),now() from auth.users where email like 'parallel-%@january.test';`,

@@ -2,7 +2,7 @@
 
 Current implementation branch: `beta`
 
-Owner revisions agreed December 29, 2026 supersede the original PDF where noted below. The latest follow-up corrects the varsity calendar and makes weekly roster save confirmation persistent and visible.
+Owner revisions agreed December 29–30, 2026 supersede the original PDF where noted below. The latest follow-up removes the season-projection ranking restriction on Select FLEX selections while retaining the current-week captain rule.
 
 This change implements the supplied **January leagues types.pdf** and the later
 product decisions. The PDF is a requirements source; operational instructions in
@@ -23,13 +23,33 @@ documents do not grant deployment or messaging permission.
 - Unchanged rosters carry forward, including catch-up after missed worker ticks
 - Prices equal eligibility year × 100, with a 2,000-coin Budget limit and at most eight athletes
 - Select requires six core athletes, two men's FLEX athletes and two women's FLEX athletes
-- FLEX uses the four lowest frozen season projections, allowing ties at the boundary
+- FLEX accepts any eligible athletes, without a season-projection ranking restriction
 - Captain eligibility uses **the current week's projection**, requiring a strictly higher
   rostered comparator in the same position group
 - Captain fallback retains an eligible choice, then selects the highest projected eligible
   FLEX athlete; no eligible choice means base points and a notice
 - Select scores all ten athletes, with a single 15% captain bonus for the new competition; legacy version 1 retains its 10% bonus
 - Varsity participants cannot acquire athletes from their own program
+
+## December 30 Select FLEX simplification
+
+The owner removed the requirement that the four FLEX athletes have the lowest season projections on the roster
+Select still requires ten unique athletes, six core positions, two men's FLEX positions and two women's FLEX positions
+The captain remains an eligible FLEX athlete with a strictly lower current-week projection than another rostered athlete in the same position group
+
+The migration `20261231020613_relax_select_flex_projections.sql` replaces only the private roster validator
+It preserves the captain resolver, scoring functions, saved rosters and existing permissions
+Domain, database, HTTP and browser regressions exercise a higher-projected FLEX selection and keep the captain and remaining roster checks covered
+
+Validation passed with 67 domain tests, 134 supporting tests, 1,423 database assertions, eight UI suites and ten January browser cases across Chromium, Firefox and WebKit
+The HTTP suite also passed real local Auth, complete Select saves and 50 concurrent joins and saves
+Typechecking, lint, formatting, SQL checks, security checks and web/native exports passed
+
+The reviewed migration was applied to the approved beta backend after an encrypted backup and export-restore hash verification
+A read-only live probe reproduced the previous rejection, then accepted a higher-projected FLEX athlete after the change
+Saved roster and scoring data fingerprints, the captain resolver and scoring function remained unchanged
+Hosted signed-in roster acceptance is reserved for the owner's personal beta testing
+The [release evidence](evidence/january/select-flex-release.json) records these checks
 
 ## December 29 owner revision map
 

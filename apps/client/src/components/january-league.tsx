@@ -359,8 +359,9 @@ export function JanuaryLeague({
           </Text>
           {mode === 'brock_select' && editable ? (
             <Text style={[ui.body, { color: colors.text }]}>
-              Fill all ten positions to enable Save. The four FLEX athletes must have the lowest
-              season projections across your selected roster. A captain is optional.
+              Fill all ten positions to enable Save. Choose any eligible athletes for FLEX. A
+              captain must have a lower current-week projection than another rostered athlete in the
+              same position group.
             </Text>
           ) : null}
           <ActionButton

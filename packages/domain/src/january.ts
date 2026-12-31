@@ -104,9 +104,7 @@ export function validateJanuaryRoster(
     excluded = new Set(excludedPrograms);
   const counts = new Map<string, number>(),
     limits = januarySlotLimits(mode);
-  let spent = 0,
-    minimumCore = Infinity,
-    maximumFlex = -Infinity;
+  let spent = 0;
   if (!selections.length || selections.length > (mode === 'brock_budget' ? 8 : 10))
     errors.push('Select a valid number of athletes');
   for (const selection of selections) {
@@ -137,9 +135,6 @@ export function validateJanuaryRoster(
       else spent += athlete.price;
     } else if (athlete.seasonProjection == null || !Number.isFinite(athlete.seasonProjection))
       errors.push('A published season projection is required for every athlete');
-    else if (selection.slot.startsWith('FLEX_'))
-      maximumFlex = Math.max(maximumFlex, athlete.seasonProjection);
-    else minimumCore = Math.min(minimumCore, athlete.seasonProjection);
   }
   for (const [slot, count] of counts)
     if (count > (limits[slot] ?? 0)) errors.push('A roster position exceeds its capacity');
@@ -148,8 +143,6 @@ export function validateJanuaryRoster(
   if (mode === 'brock_select') {
     if (Object.keys(limits).some((slot) => counts.get(slot) !== 1))
       errors.push('Fill all six core and four FLEX positions');
-    if (maximumFlex > minimumCore)
-      errors.push('The four FLEX athletes must have the lowest season projections on your roster');
   }
   return { valid: errors.length === 0, errors: [...new Set(errors)], spent };
 }

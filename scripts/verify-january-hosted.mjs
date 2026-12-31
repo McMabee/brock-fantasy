@@ -213,21 +213,17 @@ try {
     selected.add(athlete.id);
     selectedEntries.push({ athlete_id: athlete.id, slot_code: slot });
   }
+  const catalogById = new Map(catalog.map((athlete) => [athlete.id, athlete]));
   const minimumCore = Math.min(
-    ...selectedEntries.map(
-      (entry) => catalog.find((athlete) => athlete.id === entry.athlete_id).seasonProjection,
-    ),
+    ...selectedEntries.map((entry) => catalogById.get(entry.athlete_id).seasonProjection),
   );
   for (const [division, prefix] of [
     ['mens', 'M'],
     ['womens', 'W'],
   ]) {
     const flex = catalog
-      .filter(
-        (row) =>
-          row.division === division && !selected.has(row.id) && row.seasonProjection <= minimumCore,
-      )
-      .sort((a, b) => a.seasonProjection - b.seasonProjection)
+      .filter((row) => row.division === division && !selected.has(row.id))
+      .sort((a, b) => b.seasonProjection - a.seasonProjection)
       .slice(0, 2);
     assert.equal(flex.length, 2);
     flex.forEach((athlete, index) => {
@@ -235,6 +231,12 @@ try {
       selectedEntries.push({ athlete_id: athlete.id, slot_code: `FLEX_${prefix}${index + 1}` });
     });
   }
+  assert.ok(
+    selectedEntries
+      .slice(6)
+      .some((entry) => catalogById.get(entry.athlete_id).seasonProjection > minimumCore),
+    'The hosted save must exercise a FLEX athlete above a core season projection',
+  );
   const page = await manager.newPage();
   page.on('pageerror', (error) => report.runtimeErrors.push(error.message));
   await page.goto(`${origin}/league/${select}`, { waitUntil: 'networkidle' });
@@ -243,8 +245,11 @@ try {
   const saveButton = page.getByRole('button', { name: 'Save weekly roster', exact: true });
   await expect(saveButton).toBeDisabled();
   await expect(saveButton).toBeInViewport();
+  const rosterSelectors = page
+    .locator('select')
+    .filter({ hasNot: page.locator('option', { hasText: /^Week \d+$/ }) });
   for (const [index, entry] of selectedEntries.entries())
-    await page.getByRole('combobox').nth(index).selectOption(entry.athlete_id);
+    await rosterSelectors.nth(index).selectOption(entry.athlete_id);
   await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
   await expect(saveButton).toBeEnabled();
   await saveButton.click();
@@ -278,7 +283,7 @@ try {
     200,
   );
   report.checks.push(
-    'Complete ten-player Select save, six Toronto weeks, lowest-projection FLEX and duplicate-athlete rejection passed',
+    'Complete ten-player Select save with a higher-projection FLEX athlete, six Toronto weeks and duplicate-athlete rejection passed',
   );
   await expect(saveButton).toBeVisible();
   const desktopAccessibility = await new AxeBuilder({ page })

@@ -677,13 +677,29 @@ try {
           .selectOption(players[4].id);
         await expect(
           page.getByRole('button', { name: 'Save weekly roster', exact: true }),
-        ).toBeDisabled();
+        ).toBeEnabled();
         await expect(
           page.getByText(
             'The four FLEX athletes must have the lowest season projections on your roster',
             { exact: true },
           ),
-        ).toBeInViewport();
+        ).toHaveCount(0);
+        await page.getByRole('button', { name: 'Save weekly roster', exact: true }).click();
+        await expect(page.getByText(/^Saved · .* Toronto time$/)).toBeInViewport();
+        const flexibleSave = commands.filter((c) => c.name === 'save_january_roster').at(-1).args;
+        assert.ok(
+          flexibleSave.p_entries.some(
+            (entry) => entry.slot_code === 'FLEX_W1' && entry.athlete_id === players[4].id,
+          ),
+          'A higher season projection FLEX athlete saves without a ranking restriction',
+        );
+        await page.reload({ waitUntil: 'networkidle' });
+        await expect(
+          page
+            .locator('select')
+            .filter({ hasNot: page.locator('option', { hasText: /^Week \d+$/ }) })
+            .nth(8),
+        ).toHaveValue(players[4].id);
         await page
           .locator('select')
           .filter({ hasNot: page.locator('option', { hasText: /^Week \d+$/ }) })
